@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetherbound: 161 Realms — Pixel Monster-Taming Roguelite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-obsidian: #0d0f18;
+      --panel-dark: #151929;
+      --panel-mid: #1e243b;
+      --border-gold: #d4a338;
+      --border-cyan: #38bdf8;
+      --text-cream: #f4f1ea;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-obsidian);
+      color: var(--text-cream);
+      font-family: 'VT323', monospace;
+      font-size: 20px;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(212, 163, 56, 0.08) 0%, transparent 45%),
+        linear-gradient(180deg, #090b12 0%, #101423 100%);
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+      line-height: 1.45;
+    }
+
+    .font-retro {
+      font-family: 'VT323', monospace;
+    }
+
+    canvas, img.pixel-sprite {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Pixelated Retro Borders */
+    .pixel-box {
+      background: var(--panel-dark);
+      border: 3px solid #3c466b;
+      box-shadow:
+        inset 0 0 0 2px #0b0d17,
+        0 6px 0 #070910;
+      border-radius: 6px;
+    }
+
+    .pixel-box-gold {
+      background: linear-gradient(180deg, #1b2036 0%, #121626 100%);
+      border: 3px solid var(--border-gold);
+      box-shadow:
+        inset 0 0 0 2px #2e230d,
+        0 6px 0 #070910;
+      border-radius: 6px;
+    }
+
+    .pixel-box-cyan {
+      background: linear-gradient(180deg, #162238 0%, #0f1729 100%);
+      border: 3px solid var(--border-cyan);
+      box-shadow:
+        inset 0 0 0 2px #0c2638,
+        0 6px 0 #070910;
+      border-radius: 6px;
+    }
+
+    .pixel-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+      padding: 10px 14px;
+      border: 3px solid #64748b;
+      background: #232b45;
+      color: #f8fafc;
+      box-shadow: inset 0 -3px 0 #111626, 0 4px 0 #080a12;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: transform 0.06s ease, filter 0.1s ease, border-color 0.1s ease;
+    }
+
+    .pixel-btn:hover:not(:disabled) {
+      filter: brightness(1.15);
+      border-color: #eab308;
+      transform: translateY(-1px);
+    }
+
+    .pixel-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: inset 0 -1px 0 #111626, 0 1px 0 #080a12;
+    }
+
+    .pixel-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .pixel-btn-gold {
+      background: linear-gradient(180deg, #b47b16 0%, #85560b 100%);
+      border-color: #fde047;
+      color: #fffbeb;
+      box-shadow: inset 0 -3px 0 #4f3204, 0 4px 0 #080a12;
+    }
+
+    .pixel-btn-cyan {
+      background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+      border-color: #7dd3fc;
+      color: #f0f9ff;
+      box-shadow: inset 0 -3px 0 #082f49, 0 4px 0 #080a12;
+    }
+
+    .pixel-btn-crimson {
+      background: linear-gradient(180deg, #be123c 0%, #881337 100%);
+      border-color: #fda4af;
+      color: #fff1f2;
+      box-shadow: inset 0 -3px 0 #4c0519, 0 4px 0 #080a12;
+    }
+
+    /* Animations */
+    @keyframes idleFloat {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(-5px) scaleY(1.03); }
+    }
+
+    @keyframes lungeRight {
+      0% { transform: translateX(0); }
+      45% { transform: translateX(36px) scale(1.08); }
+      100% { transform: translateX(0); }
+    }
+
+    @keyframes lungeLeft {
+      0% { transform: translateX(0); }
+      45% { transform: translateX(-36px) scale(1.08); }
+      100% { transform: translateX(0); }
+    }
+
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); filter: brightness(1); }
+      20% { transform: translateX(-8px); filter: brightness(2.4) saturate(0.2); }
+      40% { transform: translateX(8px); filter: brightness(1.8); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-6px, 4px); }
+      40% { transform: translate(6px, -4px); }
+      60% { transform: translate(-4px, -3px); }
+      80% { transform: translate(4px, 3px); }
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translateY(0) scale(0.9); }
+      30% { opacity: 1; transform: translateY(-16px) scale(1.1); }
+      100% { opacity: 0; transform: translateY(-42px) scale(0.95); }
+    }
+
+    .anim-idle {
+      animation: idleFloat 2.1s ease-in-out infinite;
+    }
+
+    .anim-lunge-right {
+      animation: lungeRight 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .anim-lunge-left {
+      animation: lungeLeft 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .anim-hit {
+      animation: hitShake 0.38s ease-in-out;
+    }
+
+    .anim-screen-shake {
+      animation: screenShake 0.32s ease-in-out;
+    }
+
+    .floating-dmg {
+      position: absolute;
+      pointer-events: none;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 13px;
+      text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+      animation: floatUpFade 1.05s forwards ease-out;
+      z-index: 50;
+      white-space: nowrap;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #eab308;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Persistent Header Bar -->
+  <header class="w-full bg-[#0b0d16] border-b-2 border-[#2a3252] px-3 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-40">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded bg-gradient-to-br from-amber-400 via-cyan-400 to-purple-600 p-0.5 flex items-center justify-center shadow">
+        <div class="w-full h-full bg-[#0d101d] flex items-center justify-center font-pixel text-xs text-amber-300">Æ</div>
+      </div>
+      <div>
+        <h1 class="font-pixel text-xs sm:text-sm text-amber-300 tracking-wide">AETHERBOUND: 161 REALMS</h1>
+        <p class="text-xs text-slate-400 leading-none mt-0.5">Monster-Taming Tactical Roguelite</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <div id="hud-meta-stats" class="flex items-center gap-2 bg-[#14192b] border border-slate-700 px-2.5 py-1 rounded text-sm">
+        <span class="text-cyan-300" title="Aether Dust for Permanent Upgrades">✦ Dust: <strong id="hdr-dust">0</strong></span>
+        <span class="text-slate-600">|</span>
+        <span class="text-amber-300" title="Bestiary Tamed Count">📖 Tamed: <strong id="hdr-tamed">0</strong>/161</span>
+      </div>
+
+      <button onclick="openBestiary()" class="pixel-btn text-[10px] py-1.5 px-2.5">
+        📖 BESTIARY
+      </button>
+      <button id="btn-sound-toggle" onclick="toggleSound()" class="pixel-btn text-[10px] py-1.5 px-2.5" title="Toggle Chiptune Audio">
+        🔊 SFX: ON
+      </button>
+      <button onclick="confirmReturnTitle()" id="btn-home" class="pixel-btn text-[10px] py-1.5 px-2.5 hidden">
+        ⌂ TITLE
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Viewport Container -->
+  <main id="app-root" class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-5 flex flex-col justify-center">
+    <!-- Dynamic Screens Rendered Here -->
+  </main>
+
+  <!-- Global Notification Toast -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Bestiary Modal Overlay -->
+  <div id="bestiary-modal" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-2 sm:p-5">
+    <div class="pixel-box-gold w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="p-3 sm:p-4 bg-[#111524] border-b-2 border-amber-500/40 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-pixel text-sm sm:text-base text-amber-300">AETHER BESTIARY (161 CREATURES)</h2>
+          <p class="text-slate-300 text-base">Discovered: <span id="bestiary-seen-count" class="text-cyan-300 font-bold">0</span>/161 &bull; Soul-Bound: <span id="bestiary-tamed-count" class="text-amber-300 font-bold">0</span>/161</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="unlockAllBestiary()" class="pixel-btn pixel-btn-cyan text-[10px] py-1.5 px-2.5">
+            👁 REVEAL ALL 161
+          </button>
+          <button onclick="closeBestiary()" class="pixel-btn pixel-btn-crimson text-[10px] py-1.5 px-3">
+            ✕ CLOSE
+          </button>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="p-3 bg-[#161c30] border-b border-slate-700 flex flex-wrap items-center gap-2">
+        <input id="bestiary-search" type="text" placeholder="Search name or #001..." oninput="renderBestiaryGrid()"
+          class="bg-[#0c0f1a] border-2 border-slate-600 focus:border-amber-400 outline-none px-3 py-1 rounded text-white text-lg w-48 sm:w-60" />
+        <div id="bestiary-element-filters" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Content Split: Grid + Detail Inspector -->
+      <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        <div id="bestiary-grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 content-start">
+          <!-- Monster Cards -->
+        </div>
+        <div id="bestiary-inspector" class="w-full md:w-80 lg:w-96 bg-[#101422] border-t-2 md:border-t-0 md:border-l-2 border-slate-700 p-4 overflow-y-auto">
+          <p class="text-slate-400 text-center mt-10">Select a creature from the Bestiary to inspect its soul data, element, passive trait, and skills.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Modal Dialog (Never uses alert/confirm) -->
+  <div id="dialog-modal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+    <div class="pixel-box-gold max-w-md w-full p-5 text-center">
+      <h3 id="dialog-title" class="font-pixel text-sm text-amber-300 mb-3">NOTICE</h3>
+      <p id="dialog-message" class="text-xl text-slate-200 mb-5"></p>
+      <div id="dialog-buttons" class="flex justify-center gap-3"></div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * AETHERBOUND: 161 REALMS
+ * Complete Pixel-Art Monster-Taming Roguelite Engine
+ * ============================================================================
+ */
+
+// ----------------------------------------------------------------------------
+// 1. WEB AUDIO API PROCEDURAL CHIPTUNE SYNTHESIZER
+// ----------------------------------------------------------------------------
+const SoundFX = {
+  ctx: null,
+  enabled: true,
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  },
+
+  playTone(freq, duration = 0.1, type = 'square', volume = 0.08, slideTo = null) {
+    if (!this.enabled) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+      }
+      gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    } catch (e) {}
+  },
+
+  click() {
+    this.playTone(520, 0.05, 'square', 0.05, 680);
+  },
+
+  hit(isWeak = false) {
+    if (isWeak) {
+      this.playTone(220, 0.14, 'sawtooth', 0.12, 85);
+      setTimeout(() => this.playTone(440, 0.12, 'square', 0.09, 620), 60);
+    } else {
+      this.playTone(170, 0.11, 'triangle', 0.1, 70);
+    }
+  },
+
+  stagger() {
+    this.playTone(300, 0.08, 'sawtooth', 0.12, 120);
+    setTimeout(() => this.playTone(180, 0.22, 'square', 0.12, 55), 75);
+  },
+
+  heal() {
+    this.playTone(392, 0.1, 'sine', 0.08);
+    setTimeout(() => this.playTone(493.88, 0.1, 'sine', 0.08), 80);
+    setTimeout(() => this.playTone(587.33, 0.18, 'sine', 0.09), 160);
+  },
+
+  bindAttempt() {
+    this.playTone(330, 0.12, 'triangle', 0.09, 495);
+    setTimeout(() => this.playTone(440, 0.12, 'triangle', 0.09, 660), 130);
+    setTimeout(() => this.playTone(554, 0.16, 'triangle', 0.09, 880), 260);
+  },
+
+  bindSuccess() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, i) => {
+      setTimeout(() => this.playTone(n, 0.16, 'square', 0.08), i * 95);
+    });
+  },
+
+  bindFail() {
+    this.playTone(240, 0.15, 'sawtooth', 0.08, 160);
+    setTimeout(() => this.playTone(175, 0.22, 'sawtooth', 0.08, 110), 140);
+  },
+
+  victory() {
+    const melody = [392, 523.25, 659.25, 783.99, 659.25, 1046.5];
+    melody.forEach((n, i) => {
+      setTimeout(() => this.playTone(n, i === 5 ? 0.35 : 0.11, 'square', 0.08), i * 110);
+    });
+  }
+};
+
+function toggleSound() {
+  SoundFX.enabled = !SoundFX.enabled;
+  document.getElementById('btn-sound-toggle').textContent = SoundFX.enabled ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+  if (SoundFX.enabled) SoundFX.click();
+}
+
+// ----------------------------------------------------------------------------
+// 2. ELEMENTS, EFFECTIVENESS & COLOR PALETTES
+// ----------------------------------------------------------------------------
+const ELEMENTS = {
+  Fire:   { name: 'Fire',   icon: '🔥', color: '#f97316', bg: 'bg-orange-950/80', border: 'border-orange-500', text: 'text-orange-300', weakTo: ['Water', 'Earth'], strongAgainst: ['Nature', 'Wind'] },
+  Water:  { name: 'Water',  icon: '💧', color: '#38bdf8', bg: 'bg-sky-950/80',    border: 'border-sky-400',    text: 'text-sky-300',    weakTo: ['Nature', 'Wind'], strongAgainst: ['Fire', 'Earth'] },
+  Nature: { name: 'Nature', icon: '🌿', color: '#4ade80', bg: 'bg-emerald-950/80',border: 'border-emerald-400',text: 'text-emerald-300',weakTo: ['Fire', 'Wind'],   strongAgainst: ['Water', 'Earth'] },
+  Wind:   { name: 'Wind',   icon: '🌪️', color: '#a7f3d0', bg: 'bg-teal-950/80',   border: 'border-teal-300',   text: 'text-teal-200',   weakTo: ['Earth', 'Fire'],  strongAgainst: ['Nature', 'Water'] },
+  Earth:  { name: 'Earth',  icon: '🪨', color: '#d97706', bg: 'bg-amber-950/80',  border: 'border-amber-500',  text: 'text-amber-300',  weakTo: ['Water', 'Nature'],strongAgainst: ['Fire', 'Wind'] },
+  Light:  { name: 'Light',  icon: '✨', color: '#fde047', bg: 'bg-yellow-950/80', border: 'border-yellow-300', text: 'text-yellow-200', weakTo: ['Shadow'],         strongAgainst: ['Shadow'] },
+  Shadow: { name: 'Shadow', icon: '🌑', color: '#c084fc', bg: 'bg-purple-950/80', border: 'border-purple-400', text: 'text-purple-300', weakTo: ['Light'],          strongAgainst: ['Light'] }
+};
+
+const ELEMENT_KEYS = Object.keys(ELEMENTS);
+
+// Color palettes per element for pixel sprite synthesis
+const ELEMENT_PALETTES = {
+  Fire:   [['#7f1d1d','#dc2626','#f97316','#fde047'], ['#450a0a','#b91c1c','#fb923c','#fef08a'], ['#581c87','#e11d48','#f59e0b','#fef9c3']],
+  Water:  [['#1e3a8a','#0284c7','#38bdf8','#e0f2fe'], ['#134e4a','#0d9488','#2dd4bf','#ccfbf1'], ['#172554','#2563eb','#60a5fa','#dbeafe']],
+  Nature: [['#14532d','#16a34a','#4ade80','#fef08a'], ['#365314','#65a30d','#a3e635','#ecfccb'], ['#064e3b','#059669','#34d399','#fde68a']],
+  Wind:   [['#115e59','#14b8a6','#5eead4','#f0fdfa'], ['#1e293b','#64748b','#cbd5e1','#f8fafc'], ['#0f766e','#2dd4bf','#99f6e4','#ffffff']],
+  Earth:  [['#451a03','#92400e','#d97706','#fcd34d'], ['#292524','#57534e','#a8a29e','#f5f5f4'], ['#713f12','#a16207','#ca8a04','#fef08a']],
+  Light:  [['#713f12','#eab308','#fde047','#ffffff'], ['#4c1d95','#c084fc','#f3e8ff','#fef08a'], ['#7c2d12','#f97316','#fde047','#ffffff']],
+  Shadow: [['#2e1065','#6b21a8','#a855f7','#f3e8ff'], ['#090d16','#1e1b4b','#4338ca','#818cf8'], ['#3b0764','#86198f','#e879f9','#fae8ff']]
+};
+
+// ----------------------------------------------------------------------------
+// 3. DETERMINISTIC GENERATOR FOR 161 ORIGINAL PIXEL MONSTERS
+// ----------------------------------------------------------------------------
+const CURATED_161_NAMES = [
+  // 1 - 23 (Fire)
+  "Ignisaur","Pyrelisk","Cinderpaw","Magmawyrm","Blazehawk","Embercub","Scorchfin","Kindlekit",
+  "Ashfang","Flareonyx","Searingowl","Coalback","Vulcanox","Smolderbat","Charhound","Brimstoad",
+  "Solardrake","Sparklynx","Furnacebug","Lavaimp","Infernotaur","Cinderwisp","Pyroclaw",
+  // 24 - 46 (Water)
+  "Tidewisp","Aquafin","Mistlynx","Coralisk","Tideshell","Boltfin","Reefdrake","Ripplepup",
+  "Brinecrab","Abyssray","Dewsprite","Glacibear","Rimewolf","Frostowl","Kelpwyrm","Foamfox",
+  "Torrentoa","Sleetmoth","Pearlshell","Nautilusk","Vaporaptor","Brooknewt","Tsunamaw",
+  // 47 - 69 (Nature)
+  "Bramblowl","Thornback","Mossgolem","Rootling","Petalpix","Vinesnake","Briarstag","Sporecap",
+  "Fernwing","Barkhound","Brambleboar","Nectarbee","Canopyape","Sproutoad","Thistlemice","Oakwarden",
+  "Ivyviper","Pollenmoth","Cloverkit","Saplingox","Orchidmantis","Grovebear","Bramblewisp",
+  // 70 - 92 (Wind)
+  "Voltrix","Sylphwing","Sparkhare","Stormroc","Galegriff","Zephyrkit","Cloudpuff","Breezefox",
+  "Tempestowl","Cycloneel","Skylarkin","Nimbusram","Whirlbat","Staticcrow","Gustlynx","Aeroimp",
+  "Thunderjay","Mistralfin","Cumulox","Vortexmoth","Plumehawk","Stratosnake","Breezewisp",
+  // 93 - 115 (Earth)
+  "Terrapup","Cragboar","Pebblet","Quakeodon","Obsidion","Sandscarab","Canyonrex","Graniteape",
+  "Dustmole","Bouldercrab","Quartzlynx","Mudtusk","Tectonox","Amberbeetle","Flintwolf","Shalehawk",
+  "Duneviper","Geodegolem","Claytoad","Basaltbear","Orehound","Siltdrake","Terraclaw",
+  // 116 - 138 (Light)
+  "Lumifox","Aurelion","Halowing","Prismoth","Dawnstag","Sunbeetle","Radiantowl","Glimmerkit",
+  "Celestimp","Starling","Beaconram","Lusterfin","Solstice","Seraphawn","Miragecat","Haloimp",
+  "Daybreak","Gleamhound","Luxwyrm","Crownbird","Astralpup","Valkywing","Aetherwisp",
+  // 139 - 161 (Shadow)
+  "Umbramoth","Frostfang","Duskwing","Shadefox","Voidkit","Noctowl","Gloomhound","Phantomimp",
+  "Netherbat","Dreadclaw","Eclipseon","Hexcrow","Murktoad","Specterlynx","Abyssalisk","Nightmare",
+  "Cryptid","Shroudwyrm","Wraithpup","Blightbug","Obsidianox","Velvetmoth","Nullwisp"
+];
+
+const BODY_ARCHETYPES = ['beast', 'avian', 'serpent', 'golem', 'spirit', 'insect', 'aquatic', 'dragon'];
+
+const PASSIVE_TRAITS = [
+  { name: 'Aether Siphon', desc: '+1 Wild Aether at battle start' },
+  { name: 'Iron Carapace', desc: '+1 Max Poise Shield' },
+  { name: 'Vampiric Fangs', desc: 'Heal 15% of damage dealt' },
+  { name: 'Elemental Resonance', desc: '+20% damage on Weak hits' },
+  { name: 'Swift Instinct', desc: '+15% Critical Hit chance' },
+  { name: 'Soul Beacon', desc: '+12% Soul-Tame success rate' },
+  { name: 'Regenerative Aura', desc: 'Recover 8% HP each turn' },
+  { name: 'Overcharge', desc: 'Skills cost 1 less Aether (min 1)' }
+];
+
+const SKILL_TEMPLATES = {
+  Fire: [
+    { name: 'Ember Snap', type: 'gen', power: 1.0, hits: 1, gen: 1, cost: 0, desc: 'Quick flame bite. Generates +1 Fire Aether.' },
+    { name: 'Cinder Volley', type: 'spend', power: 1.45, hits: 2, gen: 0, cost: 2, desc: '2-hit scorching barrage. Breaks Poise rapidly.' },
+    { name: 'Supernova Roar', type: 'ult', power: 2.35, hits: 1, gen: 0, cost: 4, desc: 'Cataclysmic solar blast dealing massive Fire damage.' }
+  ],
+  Water: [
+    { name: 'Tidal Pulse', type: 'gen', power: 1.0, hits: 1, gen: 1, cost: 0, desc: 'Pressurized water jet. Generates +1 Water Aether.' },
+    { name: 'Mending Mist', type: 'heal', power: 1.3, hits: 1, gen: 0, cost: 2, desc: 'Heals target ally and restores 1 Poise Shield.' },
+    { name: 'Abyssal Tsunami', type: 'ult', power: 2.25, hits: 1, gen: 0, cost: 4, desc: 'Crushing oceanic wave that overwhelms foes.' }
+  ],
+  Nature: [
+    { name: 'Thorn Lash', type: 'gen', power: 1.0, hits: 1, gen: 1, cost: 0, desc: 'Razor vine strike. Generates +1 Nature Aether.' },
+    { name: 'Spore Bloom', type: 'heal', power: 1.25, hits: 1, gen: 0, cost: 2, desc: 'Soothing pollen heals ally and cleanses fatigue.' },
+    { name: 'Gaia Wrath', type: 'ult', power: 2.3, hits: 1, gen: 0, cost: 4, desc: 'Summons ancient roots to crush the target.' }
+  ],
+  Wind: [
+    { name: 'Gale Slash', type: 'gen', power: 0.95, hits: 1, gen: 1, cost: 0, desc: 'Swift wind blade. Generates +1 Wind Aether.' },
+    { name: 'Twin Zephyr', type: 'spend', power: 1.4, hits: 2, gen: 0, cost: 2, desc: 'Strikes twice with razor-sharp air currents.' },
+    { name: 'Tempest Rupture', type: 'ult', power: 2.3, hits: 1, gen: 0, cost: 4, desc: 'Unleashes a violent vortex with high crit rate.' }
+  ],
+  Earth: [
+    { name: 'Seismic Slam', type: 'gen', power: 1.05, hits: 1, gen: 1, cost: 0, desc: 'Heavy stone impact. Generates +1 Earth Aether.' },
+    { name: 'Aegis Bastion', type: 'shield', power: 1.0, hits: 1, gen: 0, cost: 2, desc: 'Grants +2 Poise Shield & heals ally slightly.' },
+    { name: 'Tectonic Cataclysm', type: 'ult', power: 2.4, hits: 1, gen: 0, cost: 4, desc: 'Shatters the earth beneath the enemy.' }
+  ],
+  Light: [
+    { name: 'Prism Ray', type: 'gen', power: 1.0, hits: 1, gen: 1, cost: 0, desc: 'Focused beam of dawn. Generates +1 Light Aether.' },
+    { name: 'Radiant Hymn', type: 'heal', power: 1.35, hits: 1, gen: 0, cost: 2, desc: 'Restores ally HP and grants +1 Wild Aether.' },
+    { name: 'Seraphic Judgement', type: 'ult', power: 2.35, hits: 1, gen: 0, cost: 4, desc: 'Blinding celestial pillar of pure light.' }
+  ],
+  Shadow: [
+    { name: 'Void Claw', type: 'gen', power: 1.05, hits: 1, gen: 1, cost: 0, desc: 'Shadow strike. Generates +1 Shadow Aether.' },
+    { name: 'Soul Drain', type: 'spend', power: 1.5, hits: 1, gen: 0, cost: 2, desc: 'Drains enemy essence, healing caster for 40%.' },
+    { name: 'Eclipse Oblivion', type: 'ult', power: 2.45, hits: 1, gen: 0, cost: 4, desc: 'Consumes the target in creeping nightmare void.' }
+  ]
+};
+
+// Seeded PRNG for deterministic monster stats & pixel sprites
+function mulberry32(seed) {
+  return function() {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const MONSTER_DEX = [];
+const SPRITE_CACHE = {};
+
+function buildMonsterDatabase() {
+  for (let i = 0; i < 161; i++) {
+    const id = i + 1;
+    const rng = mulberry32(id * 9973 + 1337);
+    const elementIdx = Math.floor(i / 23); // 23 per element * 7 = 161
+    const element = ELEMENT_KEYS[elementIdx];
+    const archetype = BODY_ARCHETYPES[(id + elementIdx) % BODY_ARCHETYPES.length];
+    const tier = (i % 23) < 8 ? 1 : ((i % 23) < 17 ? 2 : 3); // 1: Fledgling, 2: Ascendant, 3: Mythic
+
+    const baseHp = Math.round((58 + rng() * 24) + (tier - 1) * 14);
+    const baseAtk = Math.round((13 + rng() * 7) + (tier - 1) * 4);
+    const baseDef = Math.round((8 + rng() * 6) + (tier - 1) * 3);
+    const baseSpd = Math.round((10 + rng() * 9) + (tier - 1) * 2);
+    const maxPoise = tier === 3 ? 4 : (tier === 2 ? 3 : 2);
+    const passive = PASSIVE_TRAITS[(id * 3 + elementIdx) % PASSIVE_TRAITS.length];
+
+    // Clone and personalize skill names slightly
+    const baseSkills = SKILL_TEMPLATES[element];
+    const skills = baseSkills.map((sk, idx) => ({
+      ...sk,
+      id: `${id}_sk_${idx}`,
+      element
+    }));
+
+    MONSTER_DEX.push({
+      id,
+      numStr: `#${String(id).padStart(3, '0')}`,
+      name: CURATED_161_NAMES[i],
+      element,
+      archetype,
+      tier,
+      maxHp: baseHp,
+      atk: baseAtk,
+      def: baseDef,
+      spd: baseSpd,
+      maxPoise,
+      passive,
+      skills,
+      lore: `A ${tier === 3 ? 'mythic' : tier === 2 ? 'seasoned' : 'wild'} ${element.toLowerCase()}-attuned ${archetype} native to the fractured Aether Realms.`
+    });
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 4. PROCEDURAL 16x16 PIXEL-ART SPRITE SYNTHESIZER
+// ----------------------------------------------------------------------------
+function getMonsterSpriteDataURL(monsterId) {
+  if (SPRITE_CACHE[monsterId]) return SPRITE_CACHE[monsterId];
+  const m = MONSTER_DEX[monsterId - 1];
+  const rng = mulberry32(monsterId * 7919 + 42);
+
+  const size = 16;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  const palettes = ELEMENT_PALETTES[m.element];
+  const pal = palettes[monsterId % palettes.length];
+  const [cDark, cMid, cBright, cHighlight] = pal;
+
+  // 16x16 grid: 0 = empty, 1 = outline, 2 = dark, 3 = mid, 4 = bright, 5 = highlight, 6 = eye white, 7 = eye pupil
+  const grid = Array.from({ length: size }, () => Array(size).fill(0));
+
+  const setSym = (x, y, val) => {
+    if (x >= 1 && x < size - 1 && y >= 1 && y < size - 1) {
+      grid[y][x] = val;
+      grid[y][size - 1 - x] = val;
+    }
+  };
+
+  const archetype = m.archetype;
+
+  // Body Core Sculpting by Archetype
+  if (archetype === 'beast' || archetype === 'golem') {
+    const w = archetype === 'golem' ? 5 : 4;
+    for (let y = 5; y <= 12; y++) {
+      for (let x = 8 - w; x <= 7; x++) {
+        if (rng() > 0.14 || (x >= 5 && y >= 6 && y <= 11)) {
+          setSym(x, y, y < 8 ? 4 : 3);
+        }
+      }
+    }
+    // Legs
+    setSym(4, 13, 2); setSym(4, 14, 2);
+    setSym(6, 13, 2); setSym(6, 14, 2);
+  } else if (archetype === 'avian' || archetype === 'dragon') {
+    // Torso
+    for (let y = 5; y <= 12; y++) {
+      for (let x = 5; x <= 7; x++) {
+        setSym(x, y, 3);
+      }
+    }
+    // Wings
+    const wingSpan = archetype === 'dragon' ? 2 : 1;
+    for (let y = 4; y <= 9; y++) {
+      for (let x = wingSpan; x <= 4; x++) {
+        if ((x + y) % 2 === 0 || rng() > 0.25) {
+          setSym(x, y, y < 6 ? 5 : 4);
+        }
+      }
+    }
+    // Talons/Tail
+    setSym(6, 13, 2); setSym(7, 14, 2);
+  } else if (archetype === 'serpent' || archetype === 'aquatic') {
+    // Sinuous wave body
+    for (let y = 3; y <= 13; y++) {
+      const shift = Math.round(Math.sin(y * 0.7) * 1.5);
+      for (let dx = -2; dx <= 2; dx++) {
+        const px = 7 + shift + dx;
+        if (px >= 2 && px <= 13) {
+          grid[y][px] = dx === 0 ? 4 : 3;
+        }
+      }
+    }
+    // Fins
+    if (archetype === 'aquatic') {
+      setSym(3, 7, 5); setSym(2, 8, 4); setSym(3, 9, 5);
+    }
+  } else if (archetype === 'spirit' || archetype === 'insect') {
+    // Floating orb / segmented body
+    for (let y = 4; y <= 11; y++) {
+      const r = y === 4 || y === 11 ? 2 : 4;
+      for (let x = 8 - r; x <= 7; x++) {
+        setSym(x, y, y < 7 ? 4 : 3);
+      }
+    }
+    // Wisps or antennae
+    setSym(5, 2, 5); setSym(4, 3, 4);
+    if (archetype === 'spirit') {
+      setSym(6, 12, 4); setSym(7, 13, 5);
+    } else {
+      setSym(3, 7, 5); setSym(2, 6, 5);
+      setSym(4, 12, 2); setSym(6, 12, 2);
+    }
+  }
+
+  // Horns / Crest / Ears
+  const hornStyle = monsterId % 4;
+  if (hornStyle === 0) {
+    setSym(4, 3, 5); setSym(3, 2, 5);
+  } else if (hornStyle === 1) {
+    setSym(5, 3, 5); setSym(5, 2, 4);
+  } else if (hornStyle === 2) {
+    setSym(7, 3, 5); setSym(6, 4, 5);
+  }
+
+  // Belly / Chest Highlight
+  setSym(7, 8, 5);
+  setSym(7, 9, 5);
+
+  // Eyes (crucial for expressive pixel creature personality)
+  const eyeY = archetype === 'serpent' ? 5 : 6;
+  setSym(5, eyeY, 6);
+  setSym(6, eyeY, 7);
+
+  // Generate 1px Dark Outline around all filled pixels
+  const finalGrid = grid.map(row => [...row]);
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (grid[y][x] === 0) {
+        for (const [dx, dy] of dirs) {
+          const nx = x + dx, ny = y + dy;
+          if (nx >= 0 && nx < size && ny >= 0 && ny < size && grid[ny][nx] > 1) {
+            finalGrid[y][x] = 1;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  // Paint onto 16x16 Canvas
+  const colorMap = {
+    1: '#07090f',
+    2: cDark,
+    3: cMid,
+    4: cBright,
+    5: cHighlight,
+    6: '#ffffff',
+    7: '#090d16'
+  };
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const code = finalGrid[y][x];
+      if (code !== 0) {
+        ctx.fillStyle = colorMap[code];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  const url = canvas.toDataURL();
+  SPRITE_CACHE[monsterId] = url;
+  return url;
+}
+
+// ----------------------------------------------------------------------------
+// 5. RELICS & META-PROGRESSION STATE (PERSISTED IN LOCALSTORAGE)
+// ----------------------------------------------------------------------------
+const RELIC_POOL = [
+  { id: 'ember_core', name: 'Cinder Heart', icon: '🔥', desc: 'Start every combat with +2 Fire Aether.' },
+  { id: 'tide_chalice', name: 'Tide Chalice', icon: '💧', desc: 'Allies heal 10% Max HP at the end of every battle.' },
+  { id: 'soul_prism', name: 'Soul Prism', icon: '🔮', desc: '+20% Soul-Bind capture success rate.' },
+  { id: 'thunder_spur', name: 'Gale Spur', icon: '⚡', desc: 'Allies deal +20% Critical Hit damage.' },
+  { id: 'obsidian_idol', name: 'Obsidian Idol', icon: '🛡️', desc: 'Allies start combat with +1 Poise Shield.' },
+  { id: 'aether_crown', name: 'Aether Crown', icon: '👑', desc: 'Start every turn with +1 Wild Aether.' }
+];
+
+const DEFAULT_SAVE = {
+  dust: 60,
+  seen: [1, 24, 47, 70, 93, 116, 139],
+  tamed: [],
+  upgrades: {
+    soulMastery: 0,    // +6% capture rate per level (max 5)
+    aetherReserve: 0,  // +1 starting Wild Aether per level (max 3)
+    vitalityBond: 0,   // +10% party Max HP per level (max 4)
+    startingShards: 0  // +1 starting Soul Shard per level (max 3)
+  }
+};
+
+let SaveData = loadSaveData();
+
+function loadSaveData() {
+  try {
+    const raw = localStorage.getItem('aetherbound_161_save');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        ...DEFAULT_SAVE,
+        ...parsed,
+        upgrades: { ...DEFAULT_SAVE.upgrades, ...(parsed.upgrades || {}) }
+      };
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_SAVE));
+}
+
+function persistSave() {
+  try {
+    localStorage.setItem('aetherbound_161_save', JSON.stringify(SaveData));
+  } catch (e) {}
+  updateTopHUD();
+}
+
+function registerSeen(monsterId) {
+  if (!SaveData.seen.includes(monsterId)) {
+    SaveData.seen.push(monsterId);
+    persistSave();
+  }
+}
+
+function registerTamed(monsterId) {
+  registerSeen(monsterId);
+  if (!SaveData.tamed.includes(monsterId)) {
+    SaveData.tamed.push(monsterId);
+    persistSave();
+  }
+}
+
+function updateTopHUD() {
+  document.getElementById('hdr-dust').textContent = SaveData.dust;
+  document.getElementById('hdr-tamed').textContent = SaveData.tamed.length;
+}
+
+// ----------------------------------------------------------------------------
+// 6. ACTIVE RUN & COMBAT STATE
+// ----------------------------------------------------------------------------
+let RunState = null;
+let BattleState = null;
+
+function createMonsterInstance(monsterId, level = 1, isEnemy = false) {
+  const base = MONSTER_DEX[monsterId - 1];
+  const hpBonus = isEnemy ? 0 : Math.round(base.maxHp * (SaveData.upgrades.vitalityBond * 0.10));
+  const scale = 1 + (level - 1) * 0.14;
+  const maxHp = Math.round((base.maxHp + hpBonus) * scale);
+  return {
+    uid: `${monsterId}_${Math.random().toString(36).slice(2, 8)}`,
+    monsterId: base.id,
+    name: base.name,
+    numStr: base.numStr,
+    element: base.element,
+    archetype: base.archetype,
+    tier: base.tier,
+    level,
+    maxHp,
+    hp: maxHp,
+    atk: Math.round(base.atk * scale),
+    def: Math.round(base.def * scale),
+    spd: base.spd,
+    maxPoise: base.maxPoise + (base.passive.name === 'Iron Carapace' ? 1 : 0),
+    poise: base.maxPoise + (base.passive.name === 'Iron Carapace' ? 1 : 0),
+    staggered: false,
+    passive: base.passive,
+    skills: base.skills,
+    isEnemy
+  };
+}
+
+function showToast(msg, colorClass = 'border-amber-400 text-amber-200') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `pixel-box px-3 py-2 text-base border-2 ${colorClass} shadow-lg transition-all duration-300`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 300);
+  }, 2600);
+}
+
+function showDialog(title, message, buttons) {
+  const modal = document.getElementById('dialog-modal');
+  document.getElementById('dialog-title').textContent = title;
+  document.getElementById('dialog-message').textContent = message;
+  const btnBox = document.getElementById('dialog-buttons');
+  btnBox.innerHTML = '';
+  buttons.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = `pixel-btn ${b.cls || ''}`;
+    btn.textContent = b.label;
+    btn.onclick = () => {
+      SoundFX.click();
+      modal.classList.add('hidden');
+      if (b.onClick) b.onClick();
+    };
+    btnBox.appendChild(btn);
+  });
+  modal.classList.remove('hidden');
+}
+
+function confirmReturnTitle() {
+  SoundFX.click();
+  if (!RunState) {
+    renderTitleScreen();
+    return;
+  }
+  showDialog(
+    'ABANDON EXPEDITION?',
+    'Returning to the title screen will end your current run, though any tamed creatures remain in your Bestiary.',
+    [
+      { label: 'STAY IN RUN', cls: 'pixel-btn-cyan' },
+      { label: 'END RUN', cls: 'pixel-btn-crimson', onClick: () => { RunState = null; BattleState = null; renderTitleScreen(); } }
+    ]
+  );
+}
+
+// ----------------------------------------------------------------------------
+// 7. TITLE SCREEN & META-UPGRADES
+// ----------------------------------------------------------------------------
+function renderTitleScreen() {
+  document.getElementById('btn-home').classList.add('hidden');
+  const root = document.getElementById('app-root');
+
+  // Showcase 7 iconic element sprites on the title banner
+  const showcaseIds = [1, 24, 47, 70, 93, 116, 139];
+  const showcaseHTML = showcaseIds.map(id => {
+    const m = MONSTER_DEX[id - 1];
+    return `
+      <div class="flex flex-col items-center bg-[#121626] border border-slate-700/80 rounded p-2 w-20 sm:w-24">
+        <img src="${getMonsterSpriteDataURL(id)}" class="pixel-sprite w-12 h-12 sm:w-14 sm:h-14 anim-idle" alt="${m.name}" />
+        <span class="text-xs text-slate-300 mt-1 truncate w-full text-center">${m.name}</span>
+        <span class="text-[11px] ${ELEMENTS[m.element].text}">${ELEMENTS[m.element].icon} ${m.element}</span>
+      </div>
+    `;
+  }).join('');
+
+  const upg = SaveData.upgrades;
+  const upgradeDefs = [
+    { key: 'soulMastery', name: 'Soul Resonance', max: 5, cost: (lvl) => (lvl + 1) * 25, desc: `+6% Soul-Tame rate (Now +${upg.soulMastery * 6}%)` },
+    { key: 'aetherReserve', name: 'Aether Wellspring', max: 3, cost: (lvl) => (lvl + 1) * 35, desc: `+1 Starting Wild Aether (Now +${upg.aetherReserve})` },
+    { key: 'vitalityBond', name: 'Vitality Bond', max: 4, cost: (lvl) => (lvl + 1) * 30, desc: `+10% Party Max HP (Now +${upg.vitalityBond * 10}%)` },
+    { key: 'startingShards', name: 'Soul Shard Pouch', max: 3, cost: (lvl) => (lvl + 1) * 30, desc: `+1 Starting Soul Shard (Now ${3 + upg.startingShards})` }
+  ];
+
+  const upgradesHTML = upgradeDefs.map(u => {
+    const lvl = upg[u.key];
+    const isMax = lvl >= u.max;
+    const cost = u.cost(lvl);
+    const canBuy = !isMax && SaveData.dust >= cost;
+    return `
+      <div class="bg-[#111524] border border-slate-700 rounded p-2.5 flex items-center justify-between gap-2">
+        <div>
+          <div class="font-pixel text-[10px] text-amber-300">${u.name} <span class="text-cyan-300">[Lv.${lvl}/${u.max}]</span></div>
+          <div class="text-base text-slate-300">${u.desc}</div>
+        </div>
+        <button onclick="buyMetaUpgrade('${u.key}', ${cost}, ${u.max})" ${canBuy ? '' : 'disabled'}
+          class="pixel-btn ${canBuy ? 'pixel-btn-gold' : ''} text-[10px] py-1.5 px-2.5 shrink-0">
+          ${isMax ? 'MAXED' : `✦ ${cost}`}
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  root.innerHTML = `
+    <div class="w-full max-w-5xl mx-auto flex flex-col gap-5 my-auto">
+      <!-- Hero Banner -->
+      <div class="pixel-box-gold p-5 sm:p-8 text-center relative overflow-hidden">
+        <div class="inline-block bg-amber-500/20 border border-amber-400/50 text-amber-300 font-pixel text-[10px] px-3 py-1 rounded mb-3">
+          161 ORIGINAL PIXEL CREATURES &bull; 3V3 TACTICAL ROGUELITE
+        </div>
+        <h2 class="font-pixel text-xl sm:text-3xl text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-cyan-200 to-purple-300 mb-3">
+          AETHERBOUND: 161 REALMS
+        </h2>
+        <p class="text-xl sm:text-2xl text-slate-300 max-w-2xl mx-auto mb-6">
+          Channel elemental Aether, shatter enemy Poise Shields, and bind wild monster souls to forge an unstoppable 3-creature vanguard across fractured realms.
+        </p>
+
+        <div class="flex flex-wrap justify-center gap-2 sm:gap-3 mb-7">
+          ${showcaseHTML}
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-4">
+          <button onclick="startStarterSelection()" class="pixel-btn pixel-btn-gold text-xs sm:text-sm px-6 py-3.5">
+            ⚔️ EMBARK ON EXPEDITION
+          </button>
+          <button onclick="openBestiary()" class="pixel-btn pixel-btn-cyan text-xs sm:text-sm px-5 py-3.5">
+            📖 EXPLORE 161 BESTIARY
+          </button>
+        </div>
+      </div>
+
+      <!-- Meta-Progression Sanctuary -->
+      <div class="pixel-box p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-700 pb-2">
+          <h3 class="font-pixel text-xs text-cyan-300">✦ AETHER SANCTUARY (PERMANENT UPGRADES)</h3>
+          <span class="text-slate-300">Available Dust: <strong class="text-cyan-300">✦ ${SaveData.dust}</strong></span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${upgradesHTML}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buyMetaUpgrade(key, cost, max) {
+  if (SaveData.upgrades[key] >= max || SaveData.dust < cost) return;
+  SoundFX.heal();
+  SaveData.dust -= cost;
+  SaveData.upgrades[key]++;
+  persistSave();
+  showToast('Sanctuary Upgrade Unlocked!', 'border-cyan-400 text-cyan-200');
+  renderTitleScreen();
+}
+
+// ----------------------------------------------------------------------------
+// 8. STARTER MONSTER SELECTION
+// ----------------------------------------------------------------------------
+function startStarterSelection() {
+  SoundFX.click();
+  document.getElementById('btn-home').classList.remove('hidden');
+
+  // Offer 3 distinct Tier-1 starters of different elements
+  const pool = MONSTER_DEX.filter(m => m.tier === 1);
+  const shuffled = [...pool].sort(() => Math.random() - 0.5);
+  const starters = [];
+  const usedElems = new Set();
+  for (const m of shuffled) {
+    if (!usedElems.has(m.element)) {
+      starters.push(m);
+      usedElems.add(m.element);
+      registerSeen(m.id);
+    }
+    if (starters.length === 3) break;
+  }
+
+  const root = document.getElementById('app-root');
+  root.innerHTML = `
+    <div class="w-full max-w-5xl mx-auto">
+      <div class="text-center mb-6">
+        <h2 class="font-pixel text-base sm:text-xl text-amber-300 mb-2">CHOOSE YOUR SOUL-BOUND COMPANION</h2>
+        <p class="text-xl text-slate-300">Select one creature to begin your expedition. You can tame more wild monsters during battles!</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        ${starters.map(m => {
+          const el = ELEMENTS[m.element];
+          return `
+            <div class="pixel-box-gold p-4 flex flex-col justify-between hover:border-cyan-300 transition-colors">
+              <div>
+                <div class="flex justify-between items-center mb-2">
+                  <span class="font-pixel text-[10px] text-slate-400">${m.numStr}</span>
+                  <span class="px-2 py-0.5 rounded text-sm border ${el.border} ${el.bg} ${el.text}">${el.icon} ${m.element}</span>
+                </div>
+                <div class="bg-[#0b0e18] border-2 border-slate-800 rounded p-4 flex flex-col items-center mb-3">
+                  <img src="${getMonsterSpriteDataURL(m.id)}" class="pixel-sprite w-24 h-24 anim-idle" alt="${m.name}" />
+                  <h3 class="font-pixel text-sm text-white mt-2">${m.name}</h3>
+                  <span class="text-sm text-slate-400 capitalize">${m.archetype} Class</span>
+                </div>
+
+                <div class="grid grid-cols-4 gap-1 text-center bg-[#101422] p-2 rounded border border-slate-800 mb-3 text-base">
+                  <div><div class="text-slate-400 text-xs">HP</div><div class="text-emerald-300 font-bold">${m.maxHp}</div></div>
+                  <div><div class="text-slate-400 text-xs">ATK</div><div class="text-rose-300 font-bold">${m.atk}</div></div>
+                  <div><div class="text-slate-400 text-xs">DEF</div><div class="text-sky-300 font-bold">${m.def}</div></div>
+                  <div><div class="text-slate-400 text-xs">POISE</div><div class="text-amber-300 font-bold">${m.maxPoise}</div></div>
+                </div>
+
+                <div class="bg-[#161c30] border border-slate-700 rounded p-2 mb-3">
+                  <div class="text-xs text-amber-300 font-bold">PASSIVE: ${m.passive.name}</div>
+                  <div class="text-base text-slate-300 leading-tight">${m.passive.desc}</div>
+                </div>
+
+                <div class="space-y-1 mb-4">
+                  ${m.skills.map(s => `
+                    <div class="text-sm bg-[#0e121f] px-2 py-1 rounded border border-slate-800 flex justify-between">
+                      <span class="text-slate-200">${s.name}</span>
+                      <span class="${s.cost === 0 ? 'text-emerald-400' : 'text-cyan-300'}">${s.cost === 0 ? '+1 Æ' : `-${s.cost} Æ`}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <button onclick="beginExpedition(${m.id})" class="pixel-btn pixel-btn-gold w-full py-3">
+                ✦ BIND ${m.name.toUpperCase()}
+              </button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ----------------------------------------------------------------------------
+// 9. ROGUELITE RUN & BRANCHING NODE MAP
+// ----------------------------------------------------------------------------
+function beginExpedition(starterId) {
+  SoundFX.bindSuccess();
+  registerTamed(starterId);
+
+  const starter = createMonsterInstance(starterId, 1, false);
+  // Give player a second companion right away or let them start with 1 + 1 random Tier 1 ally for immediate 2v2/3v3 tactical depth
+  const allyPool = MONSTER_DEX.filter(m => m.tier === 1 && m.id !== starterId);
+  const bonusAllyData = allyPool[Math.floor(Math.random() * allyPool.length)];
+  registerTamed(bonusAllyData.id);
+  const bonusAlly = createMonsterInstance(bonusAllyData.id, 1, false);
+
+  RunState = {
+    act: 1,
+    floor: 0,
+    gold: 45,
+    soulShards: 3 + SaveData.upgrades.startingShards,
+    party: [starter, bonusAlly],
+    relics: [],
+    mapNodes: generateActMap(1),
+    currentNodeId: null,
+    completedNodeIds: [],
+    battlesWon: 0,
+    monstersTamedThisRun: 2
+  };
+
+  renderMapScreen();
+}
+
+function generateActMap(act) {
+  // 5-stage branching roguelite tree per Act
+  // Stage 0: 2 Wild Encounters
+  // Stage 1: 3 nodes (Wild, Shrine, Merchant/Wild)
+  // Stage 2: 3 nodes (Elite, Wild, Shrine)
+  // Stage 3: 2 nodes (Elite, Shrine)
+  // Stage 4: 1 Act Boss
+  const stages = [
+    [
+      { id: '0-0', stage: 0, type: 'wild', label: 'Wild Grove', icon: '⚔️' },
+      { id: '0-1', stage: 0, type: 'wild', label: 'Aether Hollow', icon: '⚔️' }
+    ],
+    [
+      { id: '1-0', stage: 1, type: 'wild', label: 'Corrupted Mire', icon: '⚔️' },
+      { id: '1-1', stage: 1, type: 'shrine', label: 'Aether Shrine', icon: '⛲' },
+      { id: '1-2', stage: 1, type: 'merchant', label: 'Relic Peddler', icon: '⛺' }
+    ],
+    [
+      { id: '2-0', stage: 2, type: 'elite', label: 'Warden Elite', icon: '💀' },
+      { id: '2-1', stage: 2, type: 'wild', label: 'Rift Plains', icon: '⚔️' },
+      { id: '2-2', stage: 2, type: 'shrine', label: 'Soul Sanctuary', icon: '⛲' }
+    ],
+    [
+      { id: '3-0', stage: 3, type: 'elite', label: 'Apex Guardian', icon: '💀' },
+      { id: '3-1', stage: 3, type: 'merchant', label: 'Soul Bazaar', icon: '⛺' }
+    ],
+    [
+      { id: '4-0', stage: 4, type: 'boss', label: `Act ${act} Sovereign`, icon: '👑' }
+    ]
+  ];
+  return stages;
+}
+
+function renderMapScreen() {
+  const root = document.getElementById('app-root');
+  const nextStage = RunState.floor;
+
+  const partyHTML = RunState.party.map((m, idx) => {
+    const el = ELEMENTS[m.element];
+    const hpPct = Math.max(0, Math.round((m.hp / m.maxHp) * 100));
+    return `
+      <div class="bg-[#101423] border-2 ${m.hp > 0 ? 'border-slate-700' : 'border-rose-900 opacity-60'} rounded p-2.5 flex items-center gap-3">
+        <img src="${getMonsterSpriteDataURL(m.monsterId)}" class="pixel-sprite w-14 h-14 bg-[#090c14] rounded border border-slate-800 p-1" />
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-pixel text-[10px] text-white truncate">${m.name}</span>
+            <span class="text-xs text-amber-300">Lv.${m.level}</span>
+          </div>
+          <div class="text-xs ${el.text}">${el.icon} ${m.element} &bull; ${m.passive.name}</div>
+          <div class="w-full bg-slate-900 h-2.5 rounded overflow-hidden mt-1 border border-slate-700">
+            <div class="bg-emerald-500 h-full transition-all" style="width:${hpPct}%"></div>
+          </div>
+          <div class="text-xs text-slate-300 mt-0.5">HP ${m.hp}/${m.maxHp} &bull; ATK ${m.atk}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const relicsHTML = RunState.relics.length === 0
+    ? `<span class="text-slate-500 text-base">No relics acquired yet.</span>`
+    : RunState.relics.map(r => `
+        <div class="bg-[#121729] border border-amber-500/50 px-2.5 py-1 rounded flex items-center gap-1.5" title="${r.desc}">
+          <span>${r.icon}</span>
+          <span class="text-amber-200 text-base">${r.name}</span>
+        </div>
+      `).join('');
+
+  const mapStagesHTML = RunState.mapNodes.map((stageNodes, sIdx) => {
+    const isCurrentStage = sIdx === nextStage;
+    const isPastStage = sIdx < nextStage;
+    return `
+      <div class="flex flex-col items-center gap-2">
+        <div class="font-pixel text-[9px] ${isCurrentStage ? 'text-amber-300' : 'text-slate-500'}">
+          ${sIdx === 4 ? 'BOSS' : `STEP ${sIdx + 1}`}
+        </div>
+        <div class="flex flex-col gap-3 justify-center">
+          ${stageNodes.map(node => {
+            const isCompleted = RunState.completedNodeIds.includes(node.id);
+            const selectable = isCurrentStage;
+            let borderCls = 'border-slate-700 bg-[#121626] opacity-55';
+            if (isCompleted) borderCls = 'border-emerald-500 bg-emerald-950/40 opacity-80';
+            if (selectable) borderCls = 'border-amber-400 bg-[#1c233b] hover:border-cyan-300 cursor-pointer shadow-lg scale-105';
+            return `
+              <button onclick="selectMapNode('${node.id}')" ${selectable ? '' : 'disabled'}
+                class="w-36 sm:w-44 p-3 rounded border-2 ${borderCls} transition-all flex flex-col items-center text-center">
+                <span class="text-2xl mb-1">${isCompleted ? '✅' : node.icon}</span>
+                <span class="font-pixel text-[9px] text-white">${node.label}</span>
+                <span class="text-xs text-slate-400 uppercase mt-0.5">${node.type}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join(`<div class="hidden sm:flex items-center text-slate-600 font-pixel text-xs">➔</div>`);
+
+  root.innerHTML = `
+    <div class="w-full flex flex-col gap-4">
+      <!-- Run Status Bar -->
+      <div class="pixel-box-cyan p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-4">
+          <div class="font-pixel text-xs sm:text-sm text-cyan-300">ACT ${RunState.act} / 2</div>
+          <div class="text-amber-300 text-xl">🪙 Gold: <strong>${RunState.gold}</strong></div>
+          <div class="text-purple-300 text-xl">🔮 Soul Shards: <strong>${RunState.soulShards}</strong></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-slate-400 font-pixel">RELICS:</span>
+          ${relicsHTML}
+        </div>
+      </div>
+
+      <!-- Branching Realm Map -->
+      <div class="pixel-box p-4 sm:p-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-pixel text-xs sm:text-sm text-amber-300">SELECT NEXT REALM NODE</h2>
+          <span class="text-slate-400 text-base">Choose a glowing path forward</span>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 overflow-x-auto py-2">
+          ${mapStagesHTML}
+        </div>
+      </div>
+
+      <!-- Active Party Panel -->
+      <div class="pixel-box p-4">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-pixel text-xs text-emerald-300">ACTIVE VANGUARD (${RunState.party.length}/3)</h3>
+          <span class="text-slate-400 text-base">Max 3 monsters fight simultaneously in battle</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          ${partyHTML}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function selectMapNode(nodeId) {
+  SoundFX.click();
+  const stageNodes = RunState.mapNodes[RunState.floor];
+  const node = stageNodes.find(n => n.id === nodeId);
+  if (!node) return;
+
+  RunState.currentNodeId = nodeId;
+
+  if (node.type === 'wild' || node.type === 'elite' || node.type === 'boss') {
+    startBattle(node.type);
+  } else if (node.type === 'shrine') {
+    renderShrineEvent();
+  } else if (node.type === 'merchant') {
+    renderMerchantEvent();
+  }
+}
+
+function completeCurrentNode() {
+  if (RunState.currentNodeId && !RunState.completedNodeIds.includes(RunState.currentNodeId)) {
+    RunState.completedNodeIds.push(RunState.currentNodeId);
+  }
+  RunState.floor++;
+
+  if (RunState.floor >= RunState.mapNodes.length) {
+    if (RunState.act < 2) {
+      RunState.act++;
+      RunState.floor = 0;
+      RunState.completedNodeIds = [];
+      RunState.mapNodes = generateActMap(RunState.act);
+      showToast(`Act ${RunState.act} Reached! Deeper Realms Unlocked!`, 'border-amber-400 text-amber-200');
+      renderMapScreen();
+    } else {
+      renderRunSummary(true);
+    }
+  } else {
+    renderMapScreen();
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 10. SHRINE & MERCHANT EVENTS
+// ----------------------------------------------------------------------------
+function renderShrineEvent() {
+  const root = document.getElementById('app-root');
+  root.innerHTML = `
+    <div class="pixel-box-cyan max-w-2xl mx-auto p-6 text-center">
+      <div class="text-4xl mb-2">⛲</div>
+      <h2 class="font-pixel text-base text-cyan-300 mb-2">AETHER SANCTUARY SHRINE</h2>
+      <p class="text-xl text-slate-300 mb-6">Pure crystalline Aether wells up from the earth, offering restoration or empowerment to your party.</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        <button onclick="useShrineHeal()" class="pixel-box p-4 hover:border-emerald-400 text-left transition-all">
+          <div class="font-pixel text-xs text-emerald-300 mb-1">💚 RESTORE VITALITY</div>
+          <p class="text-lg text-slate-300">Heal all party monsters for 65% of their Max HP and revive fainted allies.</p>
+        </button>
+
+        <button onclick="useShrineTrain()" class="pixel-box p-4 hover:border-amber-400 text-left transition-all">
+          <div class="font-pixel text-xs text-amber-300 mb-1">⬆️ AETHER ASCENSION</div>
+          <p class="text-lg text-slate-300">Level up your entire party (+1 Level, +Stats) and gain +1 Soul Shard.</p>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function useShrineHeal() {
+  SoundFX.heal();
+  RunState.party.forEach(m => {
+    const healAmt = Math.round(m.maxHp * 0.65);
+    m.hp = Math.min(m.maxHp, m.hp + healAmt);
+  });
+  showToast('Party Vitality Restored!', 'border-emerald-400 text-emerald-200');
+  completeCurrentNode();
+}
+
+function useShrineTrain() {
+  SoundFX.bindSuccess();
+  RunState.party.forEach(m => levelUpMonster(m));
+  RunState.soulShards++;
+  showToast('Party Leveled Up & +1 Soul Shard!', 'border-amber-400 text-amber-200');
+  completeCurrentNode();
+}
+
+function levelUpMonster(m) {
+  m.level++;
+  const hpGain = Math.round(m.maxHp * 0.14);
+  m.maxHp += hpGain;
+  m.hp = Math.min(m.maxHp, m.hp + hpGain + 8);
+  m.atk += 3;
+  m.def += 2;
+}
+
+function renderMerchantEvent() {
+  const availableRelics = RELIC_POOL.filter(r => !RunState.relics.some(owned => owned.id === r.id));
+  const shopRelic = availableRelics[Math.floor(Math.random() * availableRelics.length)] || RELIC_POOL[0];
+
+  const root = document.getElementById('app-root');
+  root.innerHTML = `
+    <div class="pixel-box-gold max-w-3xl mx-auto p-6">
+      <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-3">
+        <div>
+          <h2 class="font-pixel text-base text-amber-300">⛺ WANDERING SOUL PEDDLER</h2>
+          <p class="text-slate-300 text-lg">"Trade your gold for Soul Shards and ancient relics, traveler."</p>
+        </div>
+        <div class="text-amber-300 text-2xl">🪙 ${RunState.gold}</div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <div class="pixel-box p-4 flex flex-col justify-between">
+          <div>
+            <div class="text-2xl mb-1">🔮</div>
+            <div class="font-pixel text-xs text-purple-300 mb-1">SOUL SHARD x2</div>
+            <p class="text-base text-slate-300 mb-3">Used in battle to tame weakened or staggered wild monsters.</p>
+          </div>
+          <button onclick="buyShopItem('shards', 25)" ${RunState.gold >= 25 ? '' : 'disabled'} class="pixel-btn pixel-btn-gold w-full">
+            🪙 25 GOLD
+          </button>
+        </div>
+
+        <div class="pixel-box p-4 flex flex-col justify-between">
+          <div>
+            <div class="text-2xl mb-1">🧪</div>
+            <div class="font-pixel text-xs text-emerald-300 mb-1">AETHER ELIXIR</div>
+            <p class="text-base text-slate-300 mb-3">Fully heals your entire party to 100% Max HP.</p>
+          </div>
+          <button onclick="buyShopItem('heal', 20)" ${RunState.gold >= 20 ? '' : 'disabled'} class="pixel-btn pixel-btn-gold w-full">
+            🪙 20 GOLD
+          </button>
+        </div>
+
+        <div class="pixel-box p-4 flex flex-col justify-between">
+          <div>
+            <div class="text-2xl mb-1">${shopRelic.icon}</div>
+            <div class="font-pixel text-xs text-amber-300 mb-1">${shopRelic.name}</div>
+            <p class="text-base text-slate-300 mb-3">${shopRelic.desc}</p>
+          </div>
+          <button onclick="buyShopItem('relic', 40, '${shopRelic.id}')" ${RunState.gold >= 40 ? '' : 'disabled'} class="pixel-btn pixel-btn-gold w-full">
+            🪙 40 GOLD
+          </button>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button onclick="completeCurrentNode()" class="pixel-btn pixel-btn-cyan px-6 py-2.5">
+          CONTINUE EXPEDITION ➔
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function buyShopItem(type, cost, relicId = null) {
+  if (RunState.gold < cost) return;
+  SoundFX.heal();
+  RunState.gold -= cost;
+  if (type === 'shards') {
+    RunState.soulShards += 2;
+    showToast('+2 Soul Shards Purchased!', 'border-purple-400 text-purple-200');
+  } else if (type === 'heal') {
+    RunState.party.forEach(m => m.hp = m.maxHp);
+    showToast('Party Fully Healed!', 'border-emerald-400 text-emerald-200');
+  } else if (type === 'relic') {
+    const relic = RELIC_POOL.find(r => r.id === relicId);
+    if (relic && !RunState.relics.some(r => r.id === relic.id)) {
+      RunState.relics.push(relic);
+      showToast(`Relic Acquired: ${relic.name}!`, 'border-amber-400 text-amber-200');
+    }
+  }
+  renderMerchantEvent();
+}
+
+// ----------------------------------------------------------------------------
+// 11. 3V3 TACTICAL AETHER COMBAT & SOUL-TAMING ENGINE
+// ----------------------------------------------------------------------------
+function startBattle(encounterType) {
+  const act = RunState.act;
+  const floor = RunState.floor;
+  const baseLvl = act === 1 ? (floor < 2 ? 1 : 2) : (floor < 2 ? 3 : 4);
+
+  let enemyCount = 2;
+  let tierFilter = [1];
+  if (encounterType === 'wild') {
+    enemyCount = act === 1 && floor === 0 ? 2 : 3;
+    tierFilter = act === 1 ? [1, 2] : [2, 3];
+  } else if (encounterType === 'elite') {
+    enemyCount = 3;
+    tierFilter = [2, 3];
+  } else if (encounterType === 'boss') {
+    enemyCount = 3;
+    tierFilter = [3];
+  }
+
+  const candidatePool = MONSTER_DEX.filter(m => tierFilter.includes(m.tier));
+  const enemies = [];
+  for (let i = 0; i < enemyCount; i++) {
+    const pick = candidatePool[Math.floor(Math.random() * candidatePool.length)];
+    registerSeen(pick.id);
+    const enemyMon = createMonsterInstance(pick.id, baseLvl + (encounterType === 'boss' ? 1 : 0), true);
+    if (encounterType === 'boss' && i === 1) {
+      enemyMon.maxHp = Math.round(enemyMon.maxHp * 1.45);
+      enemyMon.hp = enemyMon.maxHp;
+      enemyMon.maxPoise += 2;
+      enemyMon.poise = enemyMon.maxPoise;
+    }
+    enemies.push(enemyMon);
+  }
+
+  // Initialize Aether Pool
+  const aether = {
+    Fire: 0, Water: 0, Nature: 0, Wind: 0, Earth: 0, Light: 0, Shadow: 0,
+    Wild: SaveData.upgrades.aetherReserve
+  };
+
+  // Apply Passives & Relics at Battle Start
+  RunState.party.forEach(ally => {
+    ally.poise = ally.maxPoise;
+    ally.staggered = false;
+    if (ally.passive.name === 'Aether Siphon') aether.Wild++;
+    if (RunState.relics.some(r => r.id === 'obsidian_idol')) {
+      ally.maxPoise++;
+      ally.poise = ally.maxPoise;
+    }
+  });
+
+  if (RunState.relics.some(r => r.id === 'ember_core')) {
+    aether.Fire += 2;
+  }
+
+  const firstAliveIdx = RunState.party.findIndex(m => m.hp > 0);
+
+  BattleState = {
+    encounterType,
+    turn: 1,
+    phase: 'PLAYER', // 'PLAYER' | 'ENEMY' | 'VICTORY' | 'DEFEAT'
+    allies: RunState.party,
+    enemies,
+    aether,
+    activeAllyIdx: firstAliveIdx >= 0 ? firstAliveIdx : 0,
+    actedAllyUids: [],
+    selectedTargetIdx: 0,
+    logs: [`Encountered ${enemies.map(e => e.name).join(', ')}!`]
+  };
+
+  if (RunState.relics.some(r => r.id === 'aether_crown')) {
+    BattleState.aether.Wild++;
+  }
+
+  renderBattleScreen();
+}
+
+function getTotalAetherForElement(elem) {
+  return (BattleState.aether[elem] || 0) + (BattleState.aether.Wild || 0);
+}
+
+function spendAether(elem, cost) {
+  let remaining = cost;
+  const elemAvail = BattleState.aether[elem] || 0;
+  const usedElem = Math.min(elemAvail, remaining);
+  BattleState.aether[elem] -= usedElem;
+  remaining -= usedElem;
+  if (remaining > 0) {
+    BattleState.aether.Wild = Math.max(0, BattleState.aether.Wild - remaining);
+  }
+}
+
+function addBattleLog(text) {
+  BattleState.logs.unshift(text);
+  if (BattleState.logs.length > 6) BattleState.logs.pop();
+}
+
+function spawnFloatingText(elementId, text, color = '#fde047') {
+  const host = document.getElementById(elementId);
+  if (!host) return;
+  const span = document.createElement('span');
+  span.className = 'floating-dmg';
+  span.style.color = color;
+  span.style.left = '50%';
+  span.style.top = '15%';
+  span.style.transform = 'translateX(-50%)';
+  span.textContent = text;
+  host.appendChild(span);
+  setTimeout(() => span.remove(), 1050);
+}
+
+function triggerAnim(elementId, animClass) {
+  const el = document.getElementById(elementId);
+  if (!el) return;
+  el.classList.remove(animClass);
+  void el.offsetWidth;
+  el.classList.add(animClass);
+}
+
+function calculateTameChance(enemy) {
+  if (!enemy || enemy.hp <= 0) return 0;
+  const hpRatio = enemy.hp / enemy.maxHp;
+  let chance = 0.22 + (1 - hpRatio) * 0.55; // Lower HP = much higher bind chance
+  if (enemy.staggered) chance += 0.28;      // Staggered enemies are very easy to tame
+  if (enemy.tier === 2) chance -= 0.08;
+  if (enemy.tier === 3) chance -= 0.16;
+
+  // Passive & Relic & Meta bonuses
+  chance += SaveData.upgrades.soulMastery * 0.06;
+  if (RunState.relics.some(r => r.id === 'soul_prism')) chance += 0.20;
+  if (RunState.party.some(a => a.hp > 0 && a.passive.name === 'Soul Beacon')) chance += 0.12;
+
+  return Math.max(0.08, Math.min(0.96, chance));
+}
+
+function renderBattleScreen() {
+  const root = document.getElementById('app-root');
+  const b = BattleState;
+
+  // Ensure activeAllyIdx points to a living ally who hasn't acted if possible
+  if (!b.allies[b.activeAllyIdx] || b.allies[b.activeAllyIdx].hp <= 0) {
+    const nextIdx = b.allies.findIndex(a => a.hp > 0);
+    if (nextIdx >= 0) b.activeAllyIdx = nextIdx;
+  }
+
+  // Ensure selectedTargetIdx points to a living enemy
+  if (!b.enemies[b.selectedTargetIdx] || b.enemies[b.selectedTargetIdx].hp <= 0) {
+    const nextEnemy = b.enemies.findIndex(e => e.hp > 0);
+    if (nextEnemy >= 0) b.selectedTargetIdx = nextEnemy;
+  }
+
+  const activeAlly = b.allies[b.activeAllyIdx];
+  const activeHasActed = activeAlly && b.actedAllyUids.includes(activeAlly.uid);
+  const selectedEnemy = b.enemies[b.selectedTargetIdx];
+
+  // Aether Bar Display
+  const aetherPillHTML = [...ELEMENT_KEYS, 'Wild'].map(key => {
+    const count = b.aether[key] || 0;
+    const icon = key === 'Wild' ? '💠' : ELEMENTS[key].icon;
+    const activeCls = count > 0 ? 'border-amber-400/80 bg-[#1c233a] text-white' : 'border-slate-800 bg-[#0d101b] text-slate-500';
+    return `
+      <div class="px-2 py-1 rounded border ${activeCls} flex items-center gap-1 text-base">
+        <span>${icon}</span>
+        <span class="text-xs hidden sm:inline">${key}</span>
+        <strong class="text-amber-300">${count}</strong>
+      </div>
+    `;
+  }).join('');
+
+  // Render Allies Column
+  const alliesHTML = b.allies.map((ally, idx) => {
+    const el = ELEMENTS[ally.element];
+    const isAlive = ally.hp > 0;
+    const isSelected = idx === b.activeAllyIdx && isAlive;
+    const hasActed = b.actedAllyUids.includes(ally.uid);
+    const hpPct = Math.max(0, Math.round((ally.hp / ally.maxHp) * 100));
+
+    return `
+      <div id="ally-card-${idx}" onclick="selectActiveAlly(${idx})"
+        class="relative p-2.5 sm:p-3 rounded border-2 transition-all cursor-pointer
+        ${!isAlive ? 'opacity-40 border-rose-900 bg-[#0d0f17]' : isSelected ? 'border-amber-400 bg-[#1d2540] shadow-lg' : 'border-slate-700 bg-[#131829] hover:border-slate-500'}">
+        <div class="flex items-center gap-2.5">
+          <div class="relative">
+            <img id="ally-sprite-${idx}" src="${getMonsterSpriteDataURL(ally.monsterId)}"
+              class="pixel-sprite w-14 h-14 sm:w-16 sm:h-16 ${isAlive ? 'anim-idle' : 'grayscale'}" />
+            ${hasActed && isAlive ? `<span class="absolute -top-1 -right-1 bg-slate-800 border border-slate-500 text-[9px] font-pixel px-1 rounded text-slate-300">DONE</span>` : ''}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-pixel text-[10px] text-white truncate">${ally.name}</span>
+              <span class="text-xs ${el.text}">${el.icon}</span>
+            </div>
+            <!-- HP Bar -->
+            <div class="w-full bg-slate-950 h-2.5 rounded overflow-hidden mt-1 border border-slate-700">
+              <div class="bg-emerald-500 h-full transition-all" style="width:${hpPct}%"></div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-300 mt-0.5">
+              <span>HP ${ally.hp}/${ally.maxHp}</span>
+              <span class="text-amber-300">🛡️ ${'◆'.repeat(ally.poise)}${'◇'.repeat(Math.max(0, ally.maxPoise - ally.poise))}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Render Enemies Column
+  const enemiesHTML = b.enemies.map((enemy, idx) => {
+    const el = ELEMENTS[enemy.element];
+    const isAlive = enemy.hp > 0;
+    const isTarget = idx === b.selectedTargetIdx && isAlive;
+    const hpPct = Math.max(0, Math.round((enemy.hp / enemy.maxHp) * 100));
+    const tamePct = Math.round(calculateTameChance(enemy) * 100);
+    const alreadyOwned = SaveData.tamed.includes(enemy.monsterId);
+
+    return `
+      <div id="enemy-card-${idx}" onclick="selectEnemyTarget(${idx})"
+        class="relative p-2.5 sm:p-3 rounded border-2 transition-all cursor-pointer
+        ${!isAlive ? 'opacity-35 border-slate-800 bg-[#0c0e16]' : isTarget ? 'border-rose-400 bg-[#261729] shadow-lg' : 'border-slate-700 bg-[#151829] hover:border-slate-500'}">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-pixel text-[10px] text-white truncate">${enemy.name}</span>
+              <span class="text-xs px-1.5 rounded border ${el.border} ${el.bg} ${el.text}">${el.icon} ${enemy.element}</span>
+              ${alreadyOwned ? `<span class="text-xs text-amber-300" title="Already in Bestiary">★</span>` : ''}
+            </div>
+
+            <!-- Enemy HP -->
+            <div class="w-full bg-slate-950 h-2.5 rounded overflow-hidden mt-1.5 border border-slate-700">
+              <div class="bg-rose-500 h-full transition-all" style="width:${hpPct}%"></div>
+            </div>
+            <div class="flex flex-wrap justify-between text-xs text-slate-300 mt-0.5 gap-1">
+              <span>HP ${enemy.hp}/${enemy.maxHp}</span>
+              ${enemy.staggered
+                ? `<span class="font-pixel text-[9px] text-amber-300 animate-pulse">⚡ STAGGERED!</span>`
+                : `<span class="text-cyan-300">POISE: ${'◆'.repeat(enemy.poise)}${'◇'.repeat(Math.max(0, enemy.maxPoise - enemy.poise))}</span>`
+              }
+            </div>
+            <div class="text-xs text-slate-400 mt-0.5">
+              Weak: ${el.weakTo.map(w => ELEMENTS[w].icon).join(' ')} &bull; Bind Odds: <strong class="text-purple-300">${tamePct}%</strong>
+            </div>
+          </div>
+
+          <div class="relative shrink-0">
+            <img id="enemy-sprite-${idx}" src="${getMonsterSpriteDataURL(enemy.monsterId)}"
+              class="pixel-sprite w-14 h-14 sm:w-16 sm:h-16 transform -scale-x-100 ${isAlive ? 'anim-idle' : 'grayscale'}" />
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Active Monster Skills & Soul Bind Controls
+  let skillsHTML = '';
+  if (b.phase === 'PLAYER' && activeAlly && activeAlly.hp > 0) {
+    const costReduction = activeAlly.passive.name === 'Overcharge' ? 1 : 0;
+    skillsHTML = activeAlly.skills.map((sk, sIdx) => {
+      const actualCost = sk.cost === 0 ? 0 : Math.max(1, sk.cost - costReduction);
+      const canAfford = actualCost === 0 || getTotalAetherForElement(sk.element) >= actualCost;
+      const disabled = activeHasActed || !canAfford;
+      const el = ELEMENTS[sk.element];
+
+      return `
+        <button onclick="executePlayerSkill(${sIdx})" ${disabled ? 'disabled' : ''}
+          class="pixel-box p-2.5 text-left hover:border-amber-400 transition-all disabled:opacity-45 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="font-pixel text-[10px] text-white">${sk.name}</span>
+              <span class="text-xs font-bold px-1.5 py-0.5 rounded ${actualCost === 0 ? 'bg-emerald-900/70 text-emerald-300' : 'bg-cyan-900/70 text-cyan-200'}">
+                ${actualCost === 0 ? '+1 ' + el.icon : actualCost + ' ' + el.icon}
+              </span>
+            </div>
+            <p class="text-sm text-slate-300 leading-tight">${sk.desc}</p>
+          </div>
+        </button>
+      `;
+    }).join('');
+  }
+
+  const canSoulBind = b.phase === 'PLAYER' && activeAlly && activeAlly.hp > 0 && !activeHasActed && RunState.soulShards > 0 && selectedEnemy && selectedEnemy.hp > 0;
+  const bindOdds = selectedEnemy ? Math.round(calculateTameChance(selectedEnemy) * 100) : 0;
+
+  root.innerHTML = `
+    <div id="battle-arena" class="w-full flex flex-col gap-3">
+      <!-- Top Turn & Aether Pool Header -->
+      <div class="pixel-box-gold p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="font-pixel text-[10px] sm:text-xs text-amber-300 uppercase">${b.encounterType} BATTLE &bull; TURN ${b.turn}</span>
+          <span class="text-purple-300 text-lg">🔮 Shards: <strong>${RunState.soulShards}</strong></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${aetherPillHTML}
+        </div>
+      </div>
+
+      <!-- 3v3 Battlefield Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Player Team -->
+        <div class="pixel-box p-3">
+          <div class="flex justify-between items-center mb-2">
+            <span class="font-pixel text-[10px] text-cyan-300">YOUR VANGUARD (CLICK TO SELECT)</span>
+            <span class="text-xs text-slate-400">${b.actedAllyUids.length}/${b.allies.filter(a => a.hp > 0).length} Acted</span>
+          </div>
+          <div class="flex flex-col gap-2.5">
+            ${alliesHTML}
+          </div>
+        </div>
+
+        <!-- Wild Enemies -->
+        <div class="pixel-box p-3">
+          <div class="flex justify-between items-center mb-2">
+            <span class="font-pixel text-[10px] text-rose-300">WILD REALM FOES (CLICK TO TARGET)</span>
+            <span class="text-xs text-slate-400">Hit Weaknesses to Break Poise</span>
+          </div>
+          <div class="flex flex-col gap-2.5">
+            ${enemiesHTML}
+          </div>
+        </div>
+      </div>
+
+      <!-- Command Deck & Combat Log -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <!-- Actions Panel -->
+        <div class="lg:col-span-2 pixel-box-cyan p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="font-pixel text-[10px] text-amber-300">
+              ${b.phase === 'PLAYER' && activeAlly ? `COMMANDING: ${activeAlly.name.toUpperCase()} (${activeAlly.passive.name})` : 'ENEMY TURN...'}
+            </span>
+            <div class="flex gap-2">
+              <button onclick="attemptSoulBind()" ${canSoulBind ? '' : 'disabled'}
+                class="pixel-btn pixel-btn-gold text-[10px] py-1.5 px-2.5">
+                🔮 BIND SOUL (${bindOdds}%)
+              </button>
+              <button onclick="endPlayerTurn()" ${b.phase === 'PLAYER' ? '' : 'disabled'}
+                class="pixel-btn text-[10px] py-1.5 px-2.5">
+                ⏭ END TURN
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            ${skillsHTML || `<div class="col-span-3 text-center text-slate-400 py-4">Waiting for turn resolution...</div>`}
+          </div>
+        </div>
+
+        <!-- Combat Log -->
+        <div class="pixel-box p-3 flex flex-col justify-between">
+          <div class="font-pixel text-[10px] text-slate-400 mb-1.5 border-b border-slate-800 pb-1">BATTLE CHRONICLE</div>
+          <div class="space-y-1 text-base overflow-y-auto max-h-28">
+            ${b.logs.map((line, i) => `<div class="${i === 0 ? 'text-amber-200 font-bold' : 'text-slate-400'}">&rsaquo; ${line}</div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function selectActiveAlly(idx) {
+  if (BattleState.phase !== 'PLAYER') return;
+  if (BattleState.allies[idx] && BattleState.allies[idx].hp > 0) {
+    SoundFX.click();
+    BattleState.activeAllyIdx = idx;
+    renderBattleScreen();
+  }
+}
+
+function selectEnemyTarget(idx) {
+  if (BattleState.phase !== 'PLAYER') return;
+  if (BattleState.enemies[idx] && BattleState.enemies[idx].hp > 0) {
+    SoundFX.click();
+    BattleState.selectedTargetIdx = idx;
+    renderBattleScreen();
+  }
+}
+
+function executePlayerSkill(skillIdx) {
+  const b = BattleState;
+  if (b.phase !== 'PLAYER') return;
+
+  const ally = b.allies[b.activeAllyIdx];
+  if (!ally || ally.hp <= 0 || b.actedAllyUids.includes(ally.uid)) return;
+
+  const skill = ally.skills[skillIdx];
+  const costReduction = ally.passive.name === 'Overcharge' ? 1 : 0;
+  const actualCost = skill.cost === 0 ? 0 : Math.max(1, skill.cost - costReduction);
+
+  if (actualCost > 0 && getTotalAetherForElement(skill.element) < actualCost) return;
+
+  // Spend or Generate Aether
+  if (actualCost > 0) {
+    spendAether(skill.element, actualCost);
+  } else if (skill.gen > 0) {
+    b.aether[skill.element] = (b.aether[skill.element] || 0) + skill.gen;
+  }
+
+  triggerAnim(`ally-sprite-${b.activeAllyIdx}`, 'anim-lunge-right');
+
+  // Support / Heal / Shield Skills
+  if (skill.type === 'heal' || skill.type === 'shield') {
+    SoundFX.heal();
+    // Target lowest HP ally
+    let targetAlly = ally;
+    let targetIdx = b.activeAllyIdx;
+    b.allies.forEach((a, i) => {
+      if (a.hp > 0 && (a.hp / a.maxHp) < (targetAlly.hp / targetAlly.maxHp)) {
+        targetAlly = a;
+        targetIdx = i;
+      }
+    });
+
+    if (skill.type === 'heal') {
+      const healAmt = Math.round(ally.atk * skill.power + 10);
+      targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + healAmt);
+      targetAlly.poise = Math.min(targetAlly.maxPoise, targetAlly.poise + 1);
+      if (skill.name === 'Radiant Hymn') b.aether.Wild++;
+      spawnFloatingText(`ally-card-${targetIdx}`, `+${healAmt} HP`, '#4ade80');
+      addBattleLog(`${ally.name} cast ${skill.name}, healing ${targetAlly.name} for ${healAmt}!`);
+    } else {
+      targetAlly.poise = Math.min(targetAlly.maxPoise + 1, targetAlly.poise + 2);
+      const healAmt = Math.round(ally.atk * 0.6 + 6);
+      targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + healAmt);
+      spawnFloatingText(`ally-card-${targetIdx}`, `+2 POISE`, '#38bdf8');
+      addBattleLog(`${ally.name} raised Aegis Bastion on ${targetAlly.name}!`);
+    }
+  } else {
+    // Offensive Attack
+    const targetIdx = b.selectedTargetIdx;
+    const enemy = b.enemies[targetIdx];
+    if (!enemy || enemy.hp <= 0) return;
+
+    const enemyEl = ELEMENTS[enemy.element];
+    const isWeak = enemyEl.weakTo.includes(skill.element);
+    const isResist = enemyEl.strongAgainst.includes(skill.element);
+    const critChance = 0.12 + (ally.passive.name === 'Swift Instinct' ? 0.15 : 0);
+    const isCrit = Math.random() < critChance;
+
+    let mult = skill.power;
+    if (isWeak) mult *= (ally.passive.name === 'Elemental Resonance' ? 1.55 : 1.35);
+    if (isResist) mult *= 0.75;
+    if (enemy.staggered) mult *= 1.35;
+    if (isCrit) {
+      mult *= RunState.relics.some(r => r.id === 'thunder_spur') ? 1.65 : 1.45;
+    }
+
+    const rawDmg = Math.max(4, Math.round((ally.atk * mult) - (enemy.def * 0.35)));
+    enemy.hp = Math.max(0, enemy.hp - rawDmg);
+
+    // Vampiric Fangs passive
+    if (ally.passive.name === 'Vampiric Fangs') {
+      const leach = Math.max(2, Math.round(rawDmg * 0.15));
+      ally.hp = Math.min(ally.maxHp, ally.hp + leach);
+    }
+
+    // Poise Shield Damage
+    let brokePoise = false;
+    if (!enemy.staggered && enemy.hp > 0) {
+      const poiseDmg = (isWeak ? 2 : 1) + (skill.hits > 1 ? 1 : 0);
+      enemy.poise = Math.max(0, enemy.poise - poiseDmg);
+      if (enemy.poise === 0) {
+        enemy.staggered = true;
+        brokePoise = true;
+      }
+    }
+
+    if (brokePoise) {
+      SoundFX.stagger();
+      triggerAnim('battle-arena', 'anim-screen-shake');
+      spawnFloatingText(`enemy-card-${targetIdx}`, `STAGGER BREAK! -${rawDmg}`, '#fde047');
+      addBattleLog(`${ally.name}'s ${skill.name} SHATTERED ${enemy.name}'s Poise for ${rawDmg} dmg!`);
+    } else {
+      SoundFX.hit(isWeak || isCrit);
+      triggerAnim(`enemy-sprite-${targetIdx}`, 'anim-hit');
+      const tag = isWeak ? 'WEAK! ' : (isCrit ? 'CRIT! ' : '');
+      spawnFloatingText(`enemy-card-${targetIdx}`, `${tag}-${rawDmg}`, isWeak ? '#fb923c' : '#f87171');
+      addBattleLog(`${ally.name} used ${skill.name} on ${enemy.name} (${tag}${rawDmg} dmg).`);
+    }
+  }
+
+  b.actedAllyUids.push(ally.uid);
+  advanceAfterPlayerAction();
+}
+
+function attemptSoulBind() {
+  const b = BattleState;
+  if (b.phase !== 'PLAYER' || RunState.soulShards <= 0) return;
+  const ally = b.allies[b.activeAllyIdx];
+  const enemy = b.enemies[b.selectedTargetIdx];
+  if (!ally || !enemy || enemy.hp <= 0 || b.actedAllyUids.includes(ally.uid)) return;
+
+  RunState.soulShards--;
+  b.actedAllyUids.push(ally.uid);
+
+  const chance = calculateTameChance(enemy);
+  SoundFX.bindAttempt();
+
+  if (Math.random() <= chance) {
+    // Tame Success!
+    SoundFX.bindSuccess();
+    registerTamed(enemy.monsterId);
+    RunState.monstersTamedThisRun++;
+
+    const tamedMon = createMonsterInstance(enemy.monsterId, enemy.level, false);
+    tamedMon.hp = Math.max(Math.round(tamedMon.maxHp * 0.5), enemy.hp);
+
+    // Remove enemy from battle
+    b.enemies.splice(b.selectedTargetIdx, 1);
+
+    if (RunState.party.length < 3) {
+      RunState.party.push(tamedMon);
+      b.actedAllyUids.push(tamedMon.uid);
+      addBattleLog(`✨ SOUL BOUND! ${tamedMon.name} joined your Vanguard!`);
+      showToast(`Tamed ${tamedMon.name}! Added to Vanguard!`, 'border-amber-400 text-amber-200');
+    } else {
+      // Party is full (3): offer replacement or convert soul into massive Aether Dust + Full Heal
+      addBattleLog(`✨ SOUL BOUND! ${tamedMon.name} registered to Bestiary!`);
+      promptPartySwapOrEssence(tamedMon);
+      return;
+    }
+  } else {
+    SoundFX.bindFail();
+    spawnFloatingText(`enemy-card-${b.selectedTargetIdx}`, 'RESISTED!', '#c084fc');
+    addBattleLog(`${enemy.name} broke free from the Soul Shard (${Math.round(chance * 100)}% odds)!`);
+  }
+
+  advanceAfterPlayerAction();
+}
+
+function promptPartySwapOrEssence(newMon) {
+  const root = document.getElementById('app-root');
+  root.innerHTML = `
+    <div class="pixel-box-gold max-w-3xl mx-auto p-6 text-center">
+      <h2 class="font-pixel text-base text-amber-300 mb-2">✨ SOUL BOUND: ${newMon.name.toUpperCase()}!</h2>
+      <p class="text-xl text-slate-300 mb-4">Your 3-monster Vanguard is full. Swap ${newMon.name} into your party or crystallize its spare essence for +25 Aether Dust &amp; Party Heal?</p>
+
+      <div class="bg-[#101424] border-2 border-cyan-400 rounded p-4 max-w-xs mx-auto mb-5 flex flex-col items-center">
+        <img src="${getMonsterSpriteDataURL(newMon.monsterId)}" class="pixel-sprite w-20 h-20 anim-idle" />
+        <div class="font-pixel text-xs text-white mt-1">${newMon.name} (Lv.${newMon.level})</div>
+        <div class="text-sm ${ELEMENTS[newMon.element].text}">${ELEMENTS[newMon.element].icon} ${newMon.element} &bull; ${newMon.passive.name}</div>
+        <div class="text-xs text-slate-300 mt-1">HP ${newMon.maxHp} | ATK ${newMon.atk} | DEF ${newMon.def}</div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+        ${RunState.party.map((m, idx) => `
+          <button onclick="swapPartyMember(${idx}, ${newMon.monsterId}, ${newMon.level})" class="pixel-box p-3 hover:border-rose-400 text-center">
+            <div class="font-pixel text-[9px] text-rose-300 mb-1">REPLACE SLOT ${idx + 1}</div>
+            <img src="${getMonsterSpriteDataURL(m.monsterId)}" class="pixel-sprite w-12 h-12 mx-auto" />
+            <div class="font-pixel text-[10px] text-white mt-1">${m.name}</div>
+            <div class="text-xs text-slate-400">Lv.${m.level} ${m.element}</div>
+          </button>
+        `).join('')}
+      </div>
+
+      <button onclick="absorbSoulEssence()" class="pixel-btn pixel-btn-cyan px-5 py-2.5">
+        ✦ ABSORB ESSENCE (+25 DUST &amp; HEAL PARTY)
+      </button>
+    </div>
+  `;
+}
+
+function swapPartyMember(slotIdx, monsterId, level) {
+  SoundFX.bindSuccess();
+  const replacement = createMonsterInstance(monsterId, level, false);
+  RunState.party[slotIdx] = replacement;
+  BattleState.allies = RunState.party;
+  BattleState.actedAllyUids.push(replacement.uid);
+  showToast(`${replacement.name} joined your Vanguard!`, 'border-amber-400 text-amber-200');
+  advanceAfterPlayerAction();
+}
+
+function absorbSoulEssence() {
+  SoundFX.heal();
+  SaveData.dust += 25;
+  persistSave();
+  RunState.party.forEach(m => {
+    if (m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + Math.round(m.maxHp * 0.35));
+  });
+  showToast('+25 Aether Dust & Party Restored!', 'border-cyan-400 text-cyan-200');
+  advanceAfterPlayerAction();
+}
+
+function advanceAfterPlayerAction() {
+  const b = BattleState;
+
+  // Check Victory
+  if (b.enemies.every(e => e.hp <= 0)) {
+    handleBattleVictory();
+    return;
+  }
+
+  // Select next un-acted living ally
+  const nextAllyIdx = b.allies.findIndex(a => a.hp > 0 && !b.actedAllyUids.includes(a.uid));
+  if (nextAllyIdx >= 0) {
+    b.activeAllyIdx = nextAllyIdx;
+    renderBattleScreen();
+  } else {
+    endPlayerTurn();
+  }
+}
+
+function endPlayerTurn() {
+  const b = BattleState;
+  if (b.phase !== 'PLAYER') return;
+  b.phase = 'ENEMY';
+  renderBattleScreen();
+
+  // Enemy Turn Sequence
+  setTimeout(() => {
+    runEnemyTurn();
+  }, 550);
+}
+
+function runEnemyTurn() {
+  const b = BattleState;
+  if (!b) return;
+
+  const livingEnemies = b.enemies.filter(e => e.hp > 0);
+  let stepDelay = 0;
+
+  livingEnemies.forEach((enemy, idx) => {
+    setTimeout(() => {
+      if (!BattleState || BattleState.phase !== 'ENEMY') return;
+      if (b.allies.every(a => a.hp <= 0)) return;
+
+      const enemyRealIdx = b.enemies.indexOf(enemy);
+
+      if (enemy.staggered) {
+        enemy.staggered = false;
+        enemy.poise = enemy.maxPoise;
+        addBattleLog(`${enemy.name} recovered from Stagger!`);
+        renderBattleScreen();
+        return;
+      }
+
+      // Pick random living ally target
+      const aliveAllies = b.allies.map((a, i) => ({ a, i })).filter(x => x.a.hp > 0);
+      if (aliveAllies.length === 0) return;
+      const targetObj = aliveAllies[Math.floor(Math.random() * aliveAllies.length)];
+      const target = targetObj.a;
+
+      const enemyEl = ELEMENTS[enemy.element];
+      const allyEl = ELEMENTS[target.element];
+      const isWeak = allyEl.weakTo.includes(enemy.element);
+
+      let dmg = Math.max(4, Math.round((enemy.atk * (isWeak ? 1.25 : 0.95)) - (target.def * 0.4)));
+      target.hp = Math.max(0, target.hp - dmg);
+      if (target.poise > 0) target.poise--;
+
+      SoundFX.hit(isWeak);
+      triggerAnim(`enemy-sprite-${enemyRealIdx}`, 'anim-lunge-left');
+      triggerAnim(`ally-sprite-${targetObj.i}`, 'anim-hit');
+      spawnFloatingText(`ally-card-${targetObj.i}`, `-${dmg}`, '#f87171');
+      addBattleLog(`${enemy.name} struck ${target.name} for ${dmg} dmg!`);
+      renderBattleScreen();
+    }, stepDelay);
+    stepDelay += 520;
+  });
+
+  // Finish Enemy Turn -> Start Next Player Turn
+  setTimeout(() => {
+    if (!BattleState) return;
+    if (b.allies.every(a => a.hp <= 0)) {
+      renderRunSummary(false);
+      return;
+    }
+
+    b.turn++;
+    b.phase = 'PLAYER';
+    b.actedAllyUids = [];
+
+    // Trigger Regenerative Aura passives & Aether Crown relic
+    b.allies.forEach(a => {
+      if (a.hp > 0 && a.passive.name === 'Regenerative Aura') {
+        a.hp = Math.min(a.maxHp, a.hp + Math.max(3, Math.round(a.maxHp * 0.08)));
+      }
+    });
+    if (RunState.relics.some(r => r.id === 'aether_crown')) {
+      b.aether.Wild++;
+    }
+
+    const firstAlive = b.allies.findIndex(a => a.hp > 0);
+    if (firstAlive >= 0) b.activeAllyIdx = firstAlive;
+    renderBattleScreen();
+  }, stepDelay + 250);
+}
+
+function handleBattleVictory() {
+  SoundFX.victory();
+  const b = BattleState;
+  b.phase = 'VICTORY';
+
+  const goldReward = b.encounterType === 'boss' ? 45 : (b.encounterType === 'elite' ? 28 : 16);
+  const dustReward = b.encounterType === 'boss' ? 35 : (b.encounterType === 'elite' ? 18 : 10);
+
+  RunState.gold += goldReward;
+  RunState.battlesWon++;
+  SaveData.dust += dustReward;
+  persistSave();
+
+  // Level up and post-battle healing
+  const hasTideChalice = RunState.relics.some(r => r.id === 'tide_chalice');
+  RunState.party.forEach(m => {
+    if (b.encounterType === 'elite' || b.encounterType === 'boss') {
+      levelUpMonster(m);
+    }
+    if (m.hp > 0) {
+      const healPct = hasTideChalice ? 0.22 : 0.12;
+      m.hp = Math.min(m.maxHp, m.hp + Math.round(m.maxHp * healPct));
+    } else {
+      // Revive fainted allies at 25% HP after victory
+      m.hp = Math.max(1, Math.round(m.maxHp * 0.25));
+    }
+  });
+
+  // Offer Relic draft after Elite or Boss
+  let relicDraftHTML = '';
+  if (b.encounterType === 'elite' || b.encounterType === 'boss') {
+    const unowned = RELIC_POOL.filter(r => !RunState.relics.some(owned => owned.id === r.id));
+    const choices = [...unowned].sort(() => Math.random() - 0.5).slice(0, 2);
+    if (choices.length > 0) {
+      relicDraftHTML = `
+        <div class="mt-4 pt-4 border-t border-slate-700">
+          <div class="font-pixel text-xs text-amber-300 mb-3">CHOOSE A GUARDIAN RELIC:</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${choices.map(r => `
+              <button onclick="claimVictoryRelic('${r.id}')" class="pixel-box p-3 hover:border-amber-400 text-left">
+                <div class="font-pixel text-[10px] text-amber-300">${r.icon} ${r.name}</div>
+                <div class="text-base text-slate-300 mt-1">${r.desc}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  const root = document.getElementById('app-root');
+  root.innerHTML = `
+    <div class="pixel-box-gold max-w-2xl mx-auto p-6 text-center">
+      <div class="text-4xl mb-2">🏆</div>
+      <h2 class="font-pixel text-base sm:text-lg text-amber-300 mb-2">REALM CLEARED!</h2>
+      <p class="text-xl text-slate-300 mb-4">Your vanguard triumphed and recovered after-battle vitality.</p>
+
+      <div class="flex justify-center gap-6 bg-[#101423] border border-slate-700 rounded p-3 mb-4 text-xl">
+        <span class="text-amber-300">🪙 +${goldReward} Gold</span>
+        <span class="text-cyan-300">✦ +${dustReward} Aether Dust</span>
+      </div>
+
+      ${relicDraftHTML || `
+        <button onclick="BattleState = null; completeCurrentNode();" class="pixel-btn pixel-btn-gold px-6 py-3">
+          CONTINUE ON MAP ➔
+        </button>
+      `}
+    </div>
+  `;
+}
+
+function claimVictoryRelic(relicId) {
+  SoundFX.heal();
+  const relic = RELIC_POOL.find(r => r.id === relicId);
+  if (relic && !RunState.relics.some(r => r.id === relic.id)) {
+    RunState.relics.push(relic);
+    showToast(`Relic Bound: ${relic.name}!`, 'border-amber-400 text-amber-200');
+  }
+  BattleState = null;
+  completeCurrentNode();
+}
+
+function renderRunSummary(isVictory) {
+  if (isVictory) {
+    SoundFX.victory();
+    SaveData.dust += 50;
+    persistSave();
+  }
+  const root = document.getElementById('app-root');
+  root.innerHTML = `
+    <div class="pixel-box-gold max-w-2xl mx-auto p-6 text-center">
+      <div class="text-5xl mb-3">${isVictory ? '👑' : '💀'}</div>
+      <h2 class="font-pixel text-lg sm:text-xl ${isVictory ? 'text-amber-300' : 'text-rose-400'} mb-2">
+        ${isVictory ? 'AETHER SOVEREIGN CONQUERED!' : 'VANGUARD FALLEN'}
+      </h2>
+      <p class="text-xl text-slate-300 mb-5">
+        ${isVictory
+          ? 'You restored balance to the fractured realms and earned +50 Bonus Aether Dust!'
+          : 'Your monsters were overwhelmed, but their soul memories remain etched in your Bestiary.'}
+      </p>
+
+      <div class="grid grid-cols-3 gap-3 bg-[#101423] border border-slate-700 rounded p-3 mb-5">
+        <div>
+          <div class="text-xs text-slate-400">BATTLES WON</div>
+          <div class="font-pixel text-sm text-white mt-1">${RunState.battlesWon}</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-400">SOULS TAMED</div>
+          <div class="font-pixel text-sm text-amber-300 mt-1">${RunState.monstersTamedThisRun}</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-400">TOTAL BESTIARY</div>
+          <div class="font-pixel text-sm text-cyan-300 mt-1">${SaveData.tamed.length}/161</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-3">
+        <button onclick="RunState = null; BattleState = null; startStarterSelection();" class="pixel-btn pixel-btn-gold px-5 py-3">
+          ⚔️ NEW EXPEDITION
+        </button>
+        <button onclick="RunState = null; BattleState = null; renderTitleScreen();" class="pixel-btn pixel-btn-cyan px-5 py-3">
+          ⌂ TITLE &amp; UPGRADES
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+// ----------------------------------------------------------------------------
+// 12. 161-MONSTER BESTIARY & INSPECTOR MODAL
+// ----------------------------------------------------------------------------
+let BestiaryFilterElement = 'ALL';
+let BestiarySelectedId = 1;
+
+function openBestiary() {
+  SoundFX.click();
+  document.getElementById('bestiary-modal').classList.remove('hidden');
+  renderBestiaryFilters();
+  renderBestiaryGrid();
+  inspectBestiaryMonster(BestiarySelectedId);
+}
+
+function closeBestiary() {
+  SoundFX.click();
+  document.getElementById('bestiary-modal').classList.add('hidden');
+}
+
+function unlockAllBestiary() {
+  SoundFX.bindSuccess();
+  for (let i = 1; i <= 161; i++) {
+    if (!SaveData.seen.includes(i)) SaveData.seen.push(i);
+    if (!SaveData.tamed.includes(i)) SaveData.tamed.push(i);
+  }
+  persistSave();
+  renderBestiaryGrid();
+  inspectBestiaryMonster(BestiarySelectedId);
+  showToast('All 161 Creatures Revealed in Bestiary!', 'border-cyan-400 text-cyan-200');
+}
+
+function renderBestiaryFilters() {
+  const host = document.getElementById('bestiary-element-filters');
+  const keys = ['ALL', ...ELEMENT_KEYS];
+  host.innerHTML = keys.map(k => {
+    const active = BestiaryFilterElement === k;
+    const label = k === 'ALL' ? 'ALL (161)' : `${ELEMENTS[k].icon} ${k}`;
+    return `
+      <button onclick="setBestiaryElement('${k}')"
+        class="px-2.5 py-1 rounded text-sm border transition-all ${active ? 'border-amber-400 bg-amber-500/20 text-amber-200 font-bold' : 'border-slate-700 bg-[#0d101c] text-slate-300 hover:border-slate-500'}">
+        ${label}
+      </button>
+    `;
+  }).join('');
+}
+
+function setBestiaryElement(elem) {
+  SoundFX.click();
+  BestiaryFilterElement = elem;
+  renderBestiaryFilters();
+  renderBestiaryGrid();
+}
+
+function renderBestiaryGrid() {
+  document.getElementById('bestiary-seen-count').textContent = SaveData.seen.length;
+  document.getElementById('bestiary-tamed-count').textContent = SaveData.tamed.length;
+
+  const query = (document.getElementById('bestiary-search').value || '').trim().toLowerCase();
+  const grid = document.getElementById('bestiary-grid');
+
+  const filtered = MONSTER_DEX.filter(m => {
+    if (BestiaryFilterElement !== 'ALL' && m.element !== BestiaryFilterElement) return false;
+    if (query && !m.name.toLowerCase().includes(query) && !m.numStr.includes(query)) return false;
+    return true;
+  });
+
+  grid.innerHTML = filtered.map(m => {
+    const isSeen = SaveData.seen.includes(m.id);
+    const isTamed = SaveData.tamed.includes(m.id);
+    const el = ELEMENTS[m.element];
+    const isSelected = BestiarySelectedId === m.id;
+
+    return `
+      <div onclick="inspectBestiaryMonster(${m.id})"
+        class="p-2 rounded border-2 cursor-pointer flex flex-col items-center text-center transition-all
+        ${isSelected ? 'border-amber-400 bg-[#1e2642]' : 'border-slate-800 bg-[#111524] hover:border-slate-600'}">
+        <div class="w-full flex justify-between text-[11px] text-slate-400">
+          <span>${m.numStr}</span>
+          <span>${isTamed ? '🔮' : (isSeen ? el.icon : '❓')}</span>
+        </div>
+        <img src="${getMonsterSpriteDataURL(m.id)}"
+          class="pixel-sprite w-14 h-14 my-1 ${isSeen ? '' : 'brightness-0 invert opacity-25'}" alt="${m.name}" />
+        <div class="text-sm font-bold truncate w-full ${isTamed ? 'text-amber-200' : (isSeen ? 'text-slate-200' : 'text-slate-500')}">
+          ${isSeen ? m.name : '???'}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function inspectBestiaryMonster(id) {
+  BestiarySelectedId = id;
+  renderBestiaryGrid();
+  const m = MONSTER_DEX[id - 1];
+  const isSeen = SaveData.seen.includes(id);
+  const isTamed = SaveData.tamed.includes(id);
+  const el = ELEMENTS[m.element];
+  const inspector = document.getElementById('bestiary-inspector');
+
+  if (!isSeen) {
+    inspector.innerHTML = `
+      <div class="flex flex-col items-center text-center mt-8">
+        <img src="${getMonsterSpriteDataURL(m.id)}" class="pixel-sprite w-28 h-28 brightness-0 invert opacity-25 mb-4" />
+        <div class="font-pixel text-sm text-slate-400">${m.numStr} &bull; UNDISCOVERED</div>
+        <p class="text-lg text-slate-400 mt-2">Encounter or soul-bind this ${m.element} creature in the realms to unlock its Bestiary entry.</p>
+      </div>
+    `;
+    return;
+  }
+
+  inspector.innerHTML = `
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span class="font-pixel text-xs text-slate-400">${m.numStr} &bull; TIER ${'★'.repeat(m.tier)}</span>
+        <span class="px-2 py-0.5 rounded text-sm border ${el.border} ${el.bg} ${el.text}">${el.icon} ${m.element}</span>
+      </div>
+
+      <div class="bg-[#0b0e18] border-2 border-slate-800 rounded p-4 flex flex-col items-center">
+        <img src="${getMonsterSpriteDataURL(m.id)}" class="pixel-sprite w-28 h-28 anim-idle" />
+        <h3 class="font-pixel text-base text-white mt-2">${m.name}</h3>
+        <div class="text-sm text-slate-400 capitalize">${m.archetype} Archetype &bull; ${isTamed ? '<span class="text-amber-300">🔮 Soul-Bound</span>' : '<span class="text-cyan-300">👁 Sighted</span>'}</div>
+      </div>
+
+      <p class="text-base text-slate-300 italic">"${m.lore}"</p>
+
+      <div class="grid grid-cols-4 gap-1 text-center bg-[#151a2d] p-2 rounded border border-slate-700">
+        <div><div class="text-xs text-slate-400">HP</div><div class="text-emerald-300 font-bold">${m.maxHp}</div></div>
+        <div><div class="text-xs text-slate-400">ATK</div><div class="text-rose-300 font-bold">${m.atk}</div></div>
+        <div><div class="text-xs text-slate-400">DEF</div><div class="text-sky-300 font-bold">${m.def}</div></div>
+        <div><div class="text-xs text-slate-400">POISE</div><div class="text-amber-300 font-bold">${m.maxPoise}</div></div>
+      </div>
+
+      <div class="bg-[#161c30] border border-amber-500/40 rounded p-2.5">
+        <div class="font-pixel text-[9px] text-amber-300 mb-0.5">PASSIVE: ${m.passive.name}</div>
+        <div class="text-base text-slate-200">${m.passive.desc}</div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="font-pixel text-[9px] text-cyan-300">SIGNATURE SKILLS:</div>
+        ${m.skills.map(s => `
+          <div class="bg-[#121626] border border-slate-800 rounded p-2">
+            <div class="flex justify-between text-sm font-bold">
+              <span class="text-white">${s.name}</span>
+              <span class="${s.cost === 0 ? 'text-emerald-400' : 'text-cyan-300'}">${s.cost === 0 ? '+1 Aether' : `Cost: ${s.cost} Aether`}</span>
+            </div>
+            <div class="text-sm text-slate-400 leading-tight mt-0.5">${s.desc}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ----------------------------------------------------------------------------
+// 13. INITIALIZATION ON WINDOW LOAD
+// ----------------------------------------------------------------------------
+window.onload = function () {
+  buildMonsterDatabase();
+  updateTopHUD();
+  renderTitleScreen();
+};
+</script>
+</body>
+</html>
